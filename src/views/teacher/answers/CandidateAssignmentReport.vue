@@ -28,7 +28,7 @@
                 <div class="answer-text-box">
                   <div v-for="(row, rowIndex) in textContentRowsFor(card.questionNo)" :key="rowIndex" class="answer-text-line">
                     <span class="answer-text-desc">{{ row.description }}</span>
-                    <span class="answer-text-content">{{ row.content }}<el-tag v-if="row.status === 'ABNORMAL'" size="small" type="warning" class="answer-abnormal-tag">异常</el-tag></span>
+                    <span class="answer-text-content">{{ displayAnswerText(row.content) }}<el-tag v-if="row.status === 'ABNORMAL'" size="small" type="warning" class="answer-abnormal-tag">异常</el-tag></span>
                   </div>
                   <div v-if="textRowsSource(textContentRowsFor(card.questionNo))" class="answer-text-source">{{ textRowsSource(textContentRowsFor(card.questionNo)) }}</div>
                 </div>
@@ -43,7 +43,7 @@
                 <div class="answer-text-box">
                   <div v-for="(row, rowIndex) in questionContentRows(block)" :key="rowIndex" class="answer-text-line">
                     <span class="answer-text-desc">{{ row.description }}</span>
-                    <span class="answer-text-content">{{ row.content }}<el-tag v-if="row.status === 'ABNORMAL'" size="small" type="warning" class="answer-abnormal-tag">异常</el-tag></span>
+                    <span class="answer-text-content">{{ displayAnswerText(row.content) }}<el-tag v-if="row.status === 'ABNORMAL'" size="small" type="warning" class="answer-abnormal-tag">异常</el-tag></span>
                   </div>
                   <div v-if="textRowsSource(questionContentRows(block))" class="answer-text-source">{{ textRowsSource(questionContentRows(block)) }}</div>
                 </div>
@@ -54,7 +54,7 @@
           <div v-else-if="extractionTextRows.length" class="answer-text-box">
             <div v-for="(row, rowIndex) in extractionTextRows" :key="rowIndex" class="answer-text-line">
               <span class="answer-text-desc">{{ row.description }}</span>
-              <span class="answer-text-content">{{ row.content }}<el-tag v-if="row.status === 'ABNORMAL'" size="small" type="warning" class="answer-abnormal-tag">异常</el-tag></span>
+              <span class="answer-text-content">{{ displayAnswerText(row.content) }}<el-tag v-if="row.status === 'ABNORMAL'" size="small" type="warning" class="answer-abnormal-tag">异常</el-tag></span>
             </div>
             <div v-if="textRowsSource(extractionTextRows)" class="answer-text-source">{{ textRowsSource(extractionTextRows) }}</div>
           </div>
@@ -86,6 +86,7 @@ import { Collection, Document, WarningFilled } from '@element-plus/icons-vue'
 import { getCandidateAssignments, type CandidateAssignmentRecord } from '@/api/teacher-scoring'
 import { getAssignmentTextRows, getAssignmentQuestionFiles, getMatchedAssignmentQuestions, getFieldsTextRows, normalizeAssignmentQuestionCode, orderAssignmentFields, type AssignmentTextRow } from '@/utils/assignment-files'
 import { isValidPaperStructure, loadDisplayStructure } from '@/utils/paper-structure'
+import { stripEmbeddedImageMarkers } from '@/utils/local-scoring-package'
 import MetricStatCard from '@/components/MetricStatCard.vue'
 import { fetchScoringContextNames } from '@/utils/scoring-context'
 
@@ -97,6 +98,9 @@ const studentNo = String(route.query.student_no || '')
 const loading = ref(false)
 const error = ref('')
 const record = ref<CandidateAssignmentRecord | null>(null)
+// 答案文本行的展示内容：剔除答卷文档解析插入的图片占位符
+// （----media/...----，不是考生作答文字；评阅页用它还原图片，本页只展示文本）
+const displayAnswerText = (value?: string) => stripEmbeddedImageMarkers(value);
 // 阅卷标准结构快照：有快照时抽取报告按快照结构展示题目（与评阅页一致）
 const structure = ref<Record<string, any> | null>(null)
 const extractedContent = computed(() => (record.value?.assignment_json as any)?.student?.extractedContent || null)
