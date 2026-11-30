@@ -3421,33 +3421,10 @@ const selectedFormalTemplate = computed<ExamGradingTemplate | null>(() => {
 });
 
 const getStudentQuestions = (student: LocalStudentAnswer) => getQuestionList(student.answer_json || null);
-const collectAnswerFileItems = (value: any): any[] => {
-  if (!value) return [];
-  if (Array.isArray(value)) return value.flatMap((item) => collectAnswerFileItems(item));
-  if (typeof value !== 'object') return [];
-  const directFile = value.file_name || value.fileName || value.url || value.storage_path || value.relative_path;
-  if (directFile) return [value];
-  return Object.values(value).flatMap((item) => collectAnswerFileItems(item));
-};
-const getQuestionAnswerFileText = (question: any) => {
-  const files = collectAnswerFileItems(question?.answer_files);
-  if (!files.length) return '';
-  const seen = new Set<string>();
-  const lines = files.flatMap((file) => {
-    const name = file.file_name || file.name || '答案文件';
-    const type = file.file_type || file.type || '附件';
-    const link = file.url || file.storage_path || file.relative_path || file.path || '';
-    const key = `${name}|${link}`;
-    if (!link || seen.has(key)) return [];
-    seen.add(key);
-    return [`${type}：${name}，地址：${link}`];
-  });
-  return lines.length ? `【附件答案】\n${lines.join('\n')}` : '';
-};
-const getQuestionAnswerText = (question: any) => [
-  getDisplayText(question?.answer),
-  getQuestionAnswerFileText(question)
-].filter(Boolean).join('\n\n');
+// 作答文本只放考生真实作答（没打字就是空，由展示层显示“无”）。
+// 附件不走文本：文件清单在“答案结果文件”栏展示，并通过 answer_files_json /
+// answer_file_names 传给评分服务——把附件描述拼进文本会误导教师、污染判分材料。
+const getQuestionAnswerText = (question: any) => getDisplayText(question?.answer);
 // 题目归属匹配（精确题号 → 前缀 → PR/DW 等编码关键词 → 大题顺序映射）
 // 统一放在 utils/assignment-files.ts，与试阅、考生详情页共用同一套规则。
 const getExtractedQuestionFiles = (studentNo: string, questionNo: string, questionText = '') => {
