@@ -1,5 +1,5 @@
 <template>
-  <div class="grading-setup-page">
+  <div ref="setupPageRef" class="grading-setup-page" :style="{ '--pin-bottom': pinBottom + 'px' }">
     <aside class="question-sidebar">
       <div class="sidebar-header"><h2>试题列表</h2><span>{{ standardItems.length }} 题</span></div>
       <nav class="question-nav" aria-label="试题列表">
@@ -29,7 +29,7 @@
             <section class="prompt-preview"><h2>{{ isReadOnly ? '题干' : isCurrentEditable ? '题干（可编辑）' : '题干（点击下方"编辑"后可修改）' }}</h2><el-input v-model="currentItem.question_text" :disabled="isFieldDisabled" type="textarea" autosize resize="none" placeholder="请检查并修正自动识别的题干" /></section>
             <el-form class="standard-form" label-position="top">
               <div class="question-grid">
-                <el-form-item label="题型"><el-select v-model="currentItem.question_type" :disabled="isFieldDisabled" class="full-width"><el-option label="简答题" value="short_answer" /><el-option label="图片题" value="image" /><el-option label="操作题" value="operation" /><el-option label="代码题" value="code" /><el-option label="文件题" value="file" /></el-select></el-form-item>
+                <el-form-item label="题型"><el-select v-model="currentItem.question_type" :disabled="isFieldDisabled" placeholder="请选择题型" class="full-width"><el-option label="简答题" value="short_answer" /><el-option label="图片题" value="image" /><el-option label="操作题" value="operation" /><el-option label="代码题" value="code" /><el-option label="文件题" value="file" /></el-select></el-form-item>
                 <el-form-item label="总分（分）"><el-input-number v-model="currentItem.max_score" :disabled="isFieldDisabled" :min="0" :step="1" :precision="2" class="full-width" /></el-form-item>
                 <el-form-item label="AI 评分服务"><el-cascader v-model="currentItem.mcp_service_id" :options="serviceCascaderOptions" :props="{ value: 'value', label: 'label', children: 'children', emitPath: false }" :disabled="isFieldDisabled" filterable clearable placeholder="先选科目，再选该题的评分服务" popper-class="service-subject-cascader-popper" class="full-width" /></el-form-item>
               </div>
@@ -58,7 +58,7 @@
 </template>
 
 <script setup lang="ts">
-import { computed, onActivated, onMounted, ref } from 'vue';
+import { computed, onActivated, onBeforeUnmount, onMounted, ref } from 'vue';
 import { useRoute, useRouter } from 'vue-router';
 import { ElMessage, ElMessageBox } from 'element-plus';
 import { ArrowLeft, Edit, Plus } from '@element-plus/icons-vue';
@@ -156,7 +156,8 @@ const getQuestions = (pkg: any) => {
         const score = readMaxScore(answerInfo) ?? extractScoreFromText(answerInfo?.grading_criteria, answerInfo?.reference_answer) ?? 0;
         // _structure_ref 记录本行对应的快照节点（大题[i].小题[j]），保存时用于
         // 把教师修正过的题干同步回快照；回退考生答卷解析生成的行没有节点不打标。
-        blankRows.push({ question_no: questionNo, question_text: questionText, question_type: 'short_answer', mcp_service_id: '', reference_answer: '', grading_criteria: '', max_score: score, score, remark: '', index: blankRows.length + 1, _structure_ref: { majorIndex, subIndex: questionIndex } });
+        // 题型默认留空：强制教师逐题确认，避免“默认简答题”被无脑带入评分链路
+        blankRows.push({ question_no: questionNo, question_text: questionText, question_type: '', mcp_service_id: '', reference_answer: '', grading_criteria: '', max_score: score, score, remark: '', index: blankRows.length + 1, _structure_ref: { majorIndex, subIndex: questionIndex } });
       });
     });
     if (blankRows.length) return blankRows;
@@ -189,7 +190,7 @@ const getQuestions = (pkg: any) => {
           topic.reference_answer
         )
         ?? 0;
-      rows.push({ question_no: questionNo, question_text: questionText, question_type: 'short_answer', mcp_service_id: '', reference_answer: '', grading_criteria: '', max_score: score, score, remark: '', index: rows.length + 1 });
+      rows.push({ question_no: questionNo, question_text: questionText, question_type: '', mcp_service_id: '', reference_answer: '', grading_criteria: '', max_score: score, score, remark: '', index: rows.length + 1 });
     });
   });
   return rows;
@@ -358,7 +359,7 @@ const addQuestion = () => {
   standardItems.value.push({
     question_no: String(nextMajor),
     question_text: '',
-    question_type: 'short_answer',
+    question_type: '',
     mcp_service_id: '',
     mcp_service_name: '',
     reference_answer: '',
@@ -436,6 +437,13 @@ const chooseSaveMode = async (): Promise<SaveMode> => {
 const persist = async (items: any[], redirect = true, requireComplete = true) => {
   if (isReadOnly.value) return false;
   if (!items.length) { ElMessage.warning('当前没有可配置的题目'); return false; }
+  // 题型不再有默认值（后端对空题型无条件拒绝），任何保存路径都先强制教师选择
+  const missingType = items.find((item) => !String(item.question_type || '').trim());
+  if (missingType) {
+    activeIndex.value = standardItems.value.findIndex((item) => item === missingType);
+    ElMessage.warning(`请为 Q${missingType.question_no} 选择题型`);
+    return false;
+  }
   const invalid = requireComplete && items.find((item) => !String(item.reference_answer || '').trim() || !String(item.grading_criteria || '').trim() || !item.mcp_service_id || !(Number(item.max_score) > 0));
   if (invalid) {
     activeIndex.value = standardItems.value.findIndex((item) => item === invalid);
@@ -462,11 +470,17 @@ const persist = async (items: any[], redirect = true, requireComplete = true) =>
       ? await updateGradingStandard(subjectId.value, examId.value, loadedStandardId.value, payload)
       : await createGradingStandard(subjectId.value, examId.value, payload);
     if (response.code === 0 || response.code === 200) {
-      if (saveMode === 'overwrite') {
+      // 版本提示以后端返回的真实版本号为准：本地 currentStandardVersion 在
+      // “新建”入口下停留在默认值 1，自增后会把首个版本错报成 V2；
+      // “内容无变化，沿用当前版本”时后端不生成新版本，也不能自增。
+      const actualVersion = Number((response.data as any)?.version_no || 0);
+      if (actualVersion > 0) currentStandardVersion.value = actualVersion;
+      if (String(response.message || '').includes('沿用')) {
+        ElMessage.success(`内容无变化，沿用当前版本（V${currentStandardVersion.value}）`);
+      } else if (saveMode === 'overwrite') {
         ElMessage.success(`已覆盖当前标准（V${currentStandardVersion.value}），内容已更新`);
       } else {
-        currentStandardVersion.value += 1;
-        ElMessage.success(`已保存为新版本（V${currentStandardVersion.value}）`);
+        ElMessage.success(`成功新建阅卷标准（V${currentStandardVersion.value}）`);
       }
       if (redirect) await router.push({ name: 'GradingStandardsManagement' });
       return true;
@@ -563,15 +577,54 @@ onActivated(() => {
   }
   void loadPage();
 });
+
+// —— 吸底补偿 ——
+// sticky 只能贴住“最近滚动容器”的盒子底边。本页内容交给外层布局滚动后，
+// 布局外壳的高度按内容盒计算（100vh + 顶栏叠加高度），滚动盒底边会落在
+// 浏览器视口之下，按钮就被钉进看不见的区域。这里动态测量外层滚动容器
+// 伸出视口的距离，写入 --pin-bottom 作为 sticky 的 bottom 补偿值。
+const setupPageRef = ref<HTMLElement>();
+const pinBottom = ref(0);
+const updatePinBottom = () => {
+  let el = setupPageRef.value?.parentElement as HTMLElement | null;
+  let scroller: HTMLElement | null = null;
+  while (el && el !== document.body) {
+    const style = getComputedStyle(el);
+    if ((style.overflowY === 'auto' || style.overflowY === 'scroll') && el.scrollHeight > el.clientHeight + 1) {
+      scroller = el;
+      break;
+    }
+    el = el.parentElement;
+  }
+  const target = scroller ?? (document.scrollingElement as HTMLElement | null);
+  if (!target) {
+    pinBottom.value = 0;
+    return;
+  }
+  pinBottom.value = Math.max(0, Math.round(target.getBoundingClientRect().bottom - window.innerHeight));
+};
+onMounted(() => {
+  updatePinBottom();
+  window.addEventListener('resize', updatePinBottom);
+});
+onActivated(() => {
+  updatePinBottom();
+});
+onBeforeUnmount(() => {
+  window.removeEventListener('resize', updatePinBottom);
+});
 </script>
 
 <style scoped>
-.grading-setup-page { display:flex; width:100%; height:100vh; min-height:650px; overflow:hidden; color:#25344a; background:#f6f8fb; font-family:"Source Han Sans SC","Noto Sans CJK SC","Microsoft YaHei",sans-serif; }
+/* 页面不自带滚动（height:100vh + 布局注入的 minHeight 会把内层滚动盒底边推出视口，
+   导致吸底按钮被钉在视口外）：内容交给外层布局滚动，吸底元素才能贴住真正的视口底边 */
+.grading-setup-page { display:flex; width:100%; min-height:650px; overflow:visible; color:#25344a; background:#f6f8fb; font-family:"Source Han Sans SC","Noto Sans CJK SC","Microsoft YaHei",sans-serif; }
 .question-sidebar { display:flex; flex:0 0 280px; flex-direction:column; min-height:0; border-right:1px solid #e5eaf1; background:#fff; }
 .sidebar-header { display:flex; align-items:center; justify-content:space-between; padding:24px 20px 16px; }
 .sidebar-header h2 { margin:0; color:#1c2d46; font-size:18px; font-weight:650; }
 .sidebar-header > span { color:#8995a6; font-size:13px; }
-.question-nav { flex:1; overflow:auto; padding:0 10px 20px; }
+/* 底部留白 = 原留白 + 吸底补偿高度：滚动到底时最后的内容能完整滚出吸底按钮上方，不被遮挡 */
+.question-nav { flex:1; overflow:auto; padding:0 10px calc(20px + var(--pin-bottom, 0px)); }
 .question-nav-item { display:grid; width:100%; grid-template-columns:auto minmax(0,1fr) auto auto; align-items:center; gap:8px; min-height:58px; margin:4px 0; padding:10px 10px; border:0; border-radius:8px; color:#5c6b80; background:transparent; text-align:left; cursor:pointer; }
 .question-nav-item:hover { background:#f3f7fd; }
 .question-nav-item.active { color:#2369c7; background:#eaf3ff; box-shadow:inset 3px 0 #3478d4; }
@@ -584,8 +637,10 @@ onActivated(() => {
 .header-standard-scope { margin-left:10px; }
 .editor-header-title { display:flex; align-items:center; gap:12px; }
 .editor-header h1 { margin:0; color:#1d2e48; font-size:24px; font-weight:650; }
-.editor-scroll-area { flex:1; overflow:auto; } .editor-scroll-area.is-locked .question-editor { filter:grayscale(.2); opacity:.9; } .question-edit-icon { flex:none; margin-left:16px; font-size:20px; }
-.question-editor { min-height:100%; padding:26px 36px 40px; background:#fff; box-sizing:border-box; }
+/* 编辑区不再内部滚动：滚动交给外层布局，editor-actions 的 sticky 才能贴住视口底边 */
+.editor-scroll-area { flex:1; overflow:visible; } .editor-scroll-area.is-locked .question-editor { filter:grayscale(.2); opacity:.9; } .question-edit-icon { flex:none; margin-left:16px; font-size:20px; }
+/* 底部留白同理补足吸底条高度：保证最后一题的评分标准能完整查看 */
+.question-editor { min-height:100%; padding:26px 36px calc(40px + var(--pin-bottom, 0px)); background:#fff; box-sizing:border-box; }
 .current-question-heading { display:flex; align-items:center; justify-content:space-between; margin-bottom:24px; }
 .version-info { display:flex; flex-wrap:wrap; gap:8px 16px; margin:-10px 0 22px; color:#728097; font-size:16px; }
 .version-info span { padding:4px 9px; border:1px solid #e3e8ef; border-radius:5px; background:#f7f9fc; }
@@ -606,15 +661,17 @@ onActivated(() => {
 .standard-form :deep(.el-cascader .el-input) { width:100%; }
 .standard-form :deep(.el-input__inner), .standard-form :deep(.el-select__selected-item), .standard-form :deep(.el-select__placeholder) { font-size:16px; }
 .standard-form :deep(.el-textarea__inner) { padding:12px 14px; border-radius:8px; font-family:inherit; font-size:16px; line-height:1.8; }
-.editor-actions { display:flex; align-items:center; justify-content:space-between; gap:12px; padding-top:6px; }
+/* 操作按钮吸底：sticky 让按钮条在滚动全程悬浮于可视区底部，滚到内容底部时停回原位。
+   bottom 用 --pin-bottom 补偿布局外壳伸出视口的部分（见脚本内 updatePinBottom） */
+.editor-actions { position:sticky; bottom:var(--pin-bottom, 0px); z-index:5; display:flex; align-items:center; justify-content:space-between; gap:12px; margin:0 -36px; padding:12px 36px 8px; border-top:1px solid #e5eaf1; background:#fff; }
 .editor-actions-right { display:flex; flex-wrap:wrap; justify-content:flex-end; gap:10px; }
 .editor-actions :deep(.el-button) { min-height:40px; border-radius:8px; font-size:16px; }
 .editor-header :deep(.el-button) { font-size:16px; }
-.sidebar-footer { padding:0 10px 16px; }
+.sidebar-footer { position:sticky; bottom:var(--pin-bottom, 0px); z-index:5; padding:8px 10px 16px; border-top:1px solid #f0f3f8; background:#fff; }
 .add-question-button { width:100%; }
 .question-ops { display:flex; align-items:center; flex-wrap:wrap; gap:8px; margin-top:6px; padding-top:10px; border-top:1px dashed var(--el-border-color-lighter); }
 .question-ops-label { color:var(--el-text-color-secondary); font-size:12px; }
-@media(max-width:800px) { .grading-setup-page { height:auto; min-height:100vh; flex-direction:column; overflow:visible; }.question-sidebar { flex:auto; min-height:auto; border-right:0; border-bottom:1px solid #e5eaf1; }.question-nav { display:flex; max-height:180px; overflow:auto; }.question-nav-item { flex:0 0 250px; }.editor-header { align-items:flex-start; padding:0 0 16px; }.editor-header h1 { font-size:21px; }.editor-scroll-area { overflow:visible; }.question-editor { min-height:auto; padding:20px 16px; }.question-grid { grid-template-columns:1fr; gap:0; }.editor-actions { align-items:stretch; flex-direction:column-reverse; }.editor-actions-right { justify-content:space-between; } }
+@media(max-width:800px) { .grading-setup-page { height:auto; min-height:100vh; flex-direction:column; overflow:visible; }.question-sidebar { flex:auto; min-height:auto; border-right:0; border-bottom:1px solid #e5eaf1; }.question-nav { display:flex; max-height:180px; overflow:auto; }.question-nav-item { flex:0 0 250px; }.editor-header { align-items:flex-start; padding:0 0 16px; }.editor-header h1 { font-size:21px; }.editor-scroll-area { overflow:visible; }.question-editor { min-height:auto; padding:20px 16px calc(20px + var(--pin-bottom, 0px)); }.question-grid { grid-template-columns:1fr; gap:0; }.editor-actions { align-items:stretch; flex-direction:column-reverse; margin:0 -16px; padding:10px 16px 8px; }.editor-actions-right { justify-content:space-between; } }
 </style>
 
 <style>

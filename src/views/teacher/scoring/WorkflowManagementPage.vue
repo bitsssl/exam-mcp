@@ -50,7 +50,7 @@
                 </div>
               </template>
             </el-table-column>
-            <el-table-column label="标准名称" min-width="230"><template #default="{ row }"><div class="primary-cell">{{ row.name }}</div><div class="muted-cell">{{ row.items.length }} 道题 · {{ row.examName }}</div></template></el-table-column>
+            <el-table-column label="标准名称" min-width="230"><template #default="{ row }"><div class="primary-cell">{{ row.name }}</div><div class="muted-cell">{{ (row.items || []).length }} 道题 · {{ row.examName }}</div></template></el-table-column>
             <el-table-column label="科目" min-width="140"><template #default="{ row }">{{ row.subjectLabel }}</template></el-table-column>
             <el-table-column label="创建时间" min-width="145"><template #default="{ row }">{{ formatDate(row.createdAt) }}</template></el-table-column>
             <el-table-column label="操作" width="175" fixed="right"><template #default="{ row }"><el-button link type="primary" @click.stop="editStandard(row)">编辑</el-button><el-button link @click.stop="viewStandard(row)">查看</el-button><el-button link type="danger" @click.stop="removeStandard(row)">删除</el-button></template></el-table-column>
@@ -138,7 +138,7 @@
     <el-dialog v-model="standardDialogVisible" :title="standardDialogRow?.name || '阅卷标准详情'" width="min(1180px, 94vw)" align-center append-to-body class="standard-detail-dialog" destroy-on-close>
       <div v-if="standardDialogRow" class="standard-detail-meta">
         <el-tag effect="plain">{{ standardDialogRow.subjectLabel }}</el-tag><el-tag effect="plain">{{ standardDialogRow.examName }}</el-tag>
-        <span>共 {{ standardDialogRow.items.length }} 道题</span>
+        <span>共 {{ (standardDialogRow.items || []).length }} 道题</span>
       </div>
       <el-scrollbar max-height="65vh">
         <section v-for="item in standardDialogRow?.items || []" :key="item.item_id || item.question_no" class="standard-question">

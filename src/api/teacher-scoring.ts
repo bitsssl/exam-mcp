@@ -903,11 +903,19 @@ export async function getLocalPackage(
   subjectId: number | string,
   examId: number | string,
   localPackageId: number | string,
-  options: { quiet404?: boolean } = {}
+  options: { quiet404?: boolean; studentsMeta?: boolean; studentNo?: string } = {}
 ) {
+  // 大包按需加载：studentsMeta 只取考生名册（学号），studentNo 只取单个
+  // 考生的完整解析树，避免一次性下发整包作答数据（851 名考生约 12MB）
+  const params: Record<string, string> = {};
+  if (options.studentsMeta) params.students_meta = '1';
+  if (options.studentNo) params.student_no = String(options.studentNo);
   const response = await api.get(
     `${apiPrefix}/teacher-scoring/subjects/${subjectId}/exams/${examId}/local-packages/${localPackageId}`,
-    options.quiet404 ? { quiet404: true } as any : undefined
+    {
+      ...(options.quiet404 ? { quiet404: true } as any : {}),
+      params: Object.keys(params).length ? params : undefined
+    } as any
   );
   return response.data;
 }

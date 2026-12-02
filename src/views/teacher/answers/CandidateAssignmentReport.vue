@@ -17,7 +17,7 @@
           <MetricStatCard label="异常文件" :value="record.assignment_json?.student?.abnormalFileCount || 0" :icon="WarningFilled" tone="warning" />
           <MetricStatCard label="涉及题目" :value="structureQuestionCards ? structureQuestionCards.length : (record.assignment_json?.student?.questions?.length || 0)" :icon="Collection" tone="success" />
         </div>
-        <el-alert v-if="record.assignment_json?.student?.blankReason" type="info" :closable="false" :title="record.assignment_json.student.blankReason" />
+        <el-alert v-if="record.assignment_json?.student?.blankReason" :type="record.assignment_json.student.status === 'EMPTY_ONLY' ? 'warning' : 'info'" :closable="false" :title="(record.assignment_json.student.status === 'EMPTY_ONLY' ? '仅空文件：' : '空白试卷：') + record.assignment_json.student.blankReason" />
         <el-alert v-if="record.error_message" type="warning" :closable="false" :title="record.error_message" />
         <div class="extracted-section">
           <div class="extracted-head"><strong>答案文本</strong></div>

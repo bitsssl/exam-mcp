@@ -114,7 +114,8 @@ import * as XLSX from 'xlsx'
 import { fetchScoringContextNames } from '@/utils/scoring-context'
 import { getCandidateAssignments, getGradingStandardVersions, getLocalPackageResultData, type ExamGradingStandard, type LocalGradingRecordItem } from '@/api/teacher-scoring'
 import api, { apiPrefix } from '@/api/index'
-import { getAssignmentQuestionFiles, orderAssignmentFields } from '@/utils/assignment-files'
+import { getAssignmentQuestionContent, getAssignmentQuestionFiles, orderAssignmentFields } from '@/utils/assignment-files'
+import { answerTextWithImagePaths } from '@/utils/local-scoring-package'
 import { findStandardPaperStructure, loadLatestStandardStructure } from '@/utils/paper-structure'
 import MetricStatCard from '@/components/MetricStatCard.vue'
 import ScoreDistributionChart from './components/ScoreDistributionChart.vue'
@@ -224,13 +225,26 @@ const answerFilesTextFor = (studentNo: string, questionNo: string, questionText 
     .filter(Boolean)
   return [...new Set(names)].join('；')
 }
-const extractedAnswerTextFor = (studentNo: string) => {
+const extractedAnswerTextFor = (studentNo: string, questionNo?: string) => {
   const assignment = assignmentFileMap.value[String(studentNo || '').trim()]
+  if (questionNo) {
+    const entry = getAssignmentQuestionContent(assignment, questionNo)
+    if (entry) {
+      const fieldsText = orderAssignmentFields(entry.fields || {}).map(({ field, value }) => `${field}：${value}`).join(' || ')
+      if (fieldsText) return fieldsText
+      const answerText = answerTextWithImagePaths(entry.answerText)
+      if (answerText) return answerText
+    }
+    const questionContents = (assignment as any)?.assignment_json?.student?.questionContents
+    if (Array.isArray(questionContents) && questionContents.length) return ''
+  }
   const fields = (((assignment as any)?.assignment_json?.student?.extractedContent?.fields || {}) as Record<string, string>)
   return orderAssignmentFields(fields).map(({ field, value }) => `${field}：${value}`).join(' || ')
 }
-const questionAnswerTextFor = (studentNo: string, questionNo: string, questionText = '') => (
-  answerFilesTextFor(studentNo, questionNo, questionText) || extractedAnswerTextFor(studentNo)
+const questionAnswerTextFor = (studentNo: string, questionNo: string, questionText = '', fallbackAnswerText = '') => (
+  answerFilesTextFor(studentNo, questionNo, questionText)
+  || extractedAnswerTextFor(studentNo, questionNo)
+  || answerTextWithImagePaths(fallbackAnswerText)
 )
 const summaryRows = computed<SummaryRow[]>(() => students.value.map((student) => {
   const studentRecords = recordsByStudent.value.get(student.student_no) || []
@@ -429,8 +443,10 @@ function exportJson() {
   }
   const data = studentRows.map((row) => {
     const studentRecords = recordsByStudent.value.get(row.student_no) || []
-    // 考生答案取数与导出 Excel 同一套助手：答案结果文件 → 归属抽取文本
-    const questionAnswerText = (questionNo: string, questionText = '') => questionAnswerTextFor(row.student_no, questionNo, questionText)
+    // 考生答案取数与导出 Excel 同一套助手：答案结果文件 → 归属按题抽取文本 → 评分记录作答文本
+    const questionAnswerText = (questionNo: string, questionText = '', fallbackAnswerText = '') => (
+      questionAnswerTextFor(row.student_no, questionNo, questionText, fallbackAnswerText)
+    )
     // 导出的题目文本精简：11 系题干是"材料 + 要求表"整段文本，导出时
     // 只保留首行与"要求 | 答案"要求表部分，中间用"........."省略，避免
     // 全文入表显得杂乱；不含该标记的题干（如 33A）原样保留。
@@ -486,9 +502,10 @@ function exportJson() {
         topicCommentParts.push(`${formatReviewQuestionLabel(rec.question_no || topicNo)}：${text}`)
       })
       const topicComment = topicCommentParts.join('；')
+      const topicDirectRecord = latestRecords.find((rec) => String(rec.question_no || '').trim() === topicNo)
       return {
         question: String(topic.question || ''),
-        answer: subs.length ? '' : questionAnswerText(String(topicIndex + 1), String(topic.question || '')),
+        answer: subs.length ? '' : questionAnswerText(String(topicIndex + 1), String(topic.question || ''), String(topicDirectRecord?.answer_text || '')),
         images: (topic.answer_images || []) as string[],
         score: topicGrade?.score ?? 0,
         comment: topicComment,
@@ -506,7 +523,7 @@ function exportJson() {
           const subReviewSummary = String(subRecord?.review_summary || '').trim()
           return {
             question: formatExportQuestionStem(String(sub.question || '')),
-            answer: questionAnswerText(questionNo, String(sub.question || '')),
+            answer: questionAnswerText(questionNo, String(sub.question || ''), String(subRecord?.answer_text || '')),
             images: (sub.answer_images || []) as string[],
             score: grade?.score ?? 0,
             comment: grade?.comments.join('\n') || '',

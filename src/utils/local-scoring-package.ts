@@ -87,6 +87,38 @@ export interface LocalPackageSummary {
 const DB_NAME = 'teacher-scoring-local-packages';
 const DB_VERSION = 1;
 const STORE_NAME = 'packages';
+const PACKAGE_CACHE_CLEAN_FLAG = 'teacher-scoring:packageCacheCleared:v2';
+
+/**
+ * 本地包缓存一次性清理（应用启动时调用）。
+ *
+ * v2 之前的缓存把整包考生作答树原样写入 IndexedDB（851 名考生的大包可达
+ * 数百 MB），进入试卷详情/评阅页时 getLocalPackage 先反序列化这条巨型记录，
+ * 渲染进程内存峰值过高会直接闪退。这里在启动阶段整库删除——deleteDatabase
+ * 在存储层直接删文件，不需要反序列化任何记录，清理动作本身不会闪退。
+ * 所有试卷包均以服务端数据为准，清空后进入对应页面会按需重新拉取；
+ * 仅存在浏览器本地、未上传服务端的试卷包需要重新上传。
+ */
+export const cleanupLegacyPackageCacheOnce = () => {
+  try {
+    if (window.localStorage.getItem(PACKAGE_CACHE_CLEAN_FLAG)) return;
+    const request = indexedDB.deleteDatabase(DB_NAME);
+    // 标记只在删除成功后写入：删除被其他未关闭标签页阻塞时（IndexedDB
+    // 连接未释放），下次启动会自动重试
+    request.onsuccess = () => {
+      window.localStorage.setItem(PACKAGE_CACHE_CLEAN_FLAG, '1');
+      console.info('本地试卷包缓存已清理（旧版整包缓存）');
+    };
+    request.onblocked = () => {
+      console.warn('本地试卷包缓存清理被其他标签页阻塞：请关闭本系统的其他标签页后刷新重试');
+    };
+    request.onerror = () => {
+      console.warn('本地试卷包缓存清理失败', request.error);
+    };
+  } catch (error) {
+    console.warn('本地试卷包缓存清理跳过', error);
+  }
+};
 const IMAGE_SUFFIXES = ['.jpg', '.jpeg', '.png', '.bmp', '.gif', '.webp', '.svg'];
 const WORD_SUFFIXES = ['.doc', '.docx'];
 const EXCEL_ANSWER_SUFFIXES = ['.xlsx', '.xls'];
@@ -430,6 +462,34 @@ export const parseEmbeddedImageContent = (value?: string): EmbeddedImageContentP
   const trailingText = text.slice(lastIndex).trim();
   if (trailingText) parts.push({ type: 'text', text: trailingText });
   return parts;
+};
+
+/**
+ * 纯文本展示用：把作答文本里的图片标记替换为“图片路径（标注）”。
+ * 标记后的原文标注（如“（考生截图）”“（题目配图）”）紧跟路径保留，
+ * 既去掉 ---- 分隔符又让教师能看到图片路径与类型。
+ */
+export const answerTextWithImagePaths = (value?: string) => {
+  const parts = parseEmbeddedImageContent(value);
+  if (!parts.length) return stripEmbeddedImageMarkers(value);
+  // 图片标记渲染为“路径（标注）”：标注（考生截图/题目配图）紧跟路径同一行
+  const rendered: string[] = [];
+  parts.forEach((part, index) => {
+    if (part.type === 'image') {
+      rendered.push(part.path);
+      return;
+    }
+    const text = part.text;
+    const annotation = text.match(/^（[^）]*）/);
+    if (index > 0 && parts[index - 1].type === 'image' && annotation) {
+      rendered[rendered.length - 1] += annotation[0];
+      const rest = text.slice(annotation[0].length).trim();
+      if (rest) rendered.push(rest);
+      return;
+    }
+    rendered.push(text);
+  });
+  return rendered.join('\n').replace(/\n{3,}/g, '\n\n').trim();
 };
 
 const isImageFile = (file: File) => {

@@ -100,6 +100,7 @@ export const recordTime = (record: LocalGradingRecordItem) =>
   new Date(record.graded_at || record.updated_at || '').getTime() || 0
 
 const numericScore = (value: unknown) => {
+  if (value === null || value === undefined || value === '') return null
   const score = Number(value)
   return Number.isFinite(score) ? score : null
 }
@@ -356,6 +357,12 @@ export const getTopicMaxScore = (
   }
   if (subQuestionNos.length && standardScores.every((score) => Number.isFinite(score))) {
     return standardScores.reduce<number>((sum, score) => sum + (score || 0), 0)
+  }
+  // 标准条目按大题号登记（如 11A1 存 "1"/"2"），而题目树含唯一小题（"1.1"/"2.1"）时，
+  // 兼容按大题号命中标准满分，避免回退到异常评分记录的 max_score。
+  const majorStandardScore = Number(maxScoreMap.get(String(topicIndex + 1)))
+  if (Number.isFinite(majorStandardScore) && majorStandardScore > 0) {
+    return majorStandardScore
   }
   const declaredScore = parseDeclaredTopicScore(topic)
   if (declaredScore !== null) return declaredScore

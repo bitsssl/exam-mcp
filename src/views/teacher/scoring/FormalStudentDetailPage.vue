@@ -37,9 +37,9 @@
             >
               <template #title>
                 <strong>第{{ topicIndex + 1 }}大题</strong>
-                <!-- 题干只在卡片里渲染一次：无子题的大题完整题干在下方卡片，
-                     有子题的大题此处保留大题题干（小题题干与大题重复时已在卡片内去重） -->
-                <span v-if="(topic.sub_question || []).length" class="section-title">{{ displayText(topic.question) || '未命名题目' }}</span>
+                <!-- 完整题干统一在下方卡片内多行展示：无子题的大题，或仅有唯一小题
+                     且大题题干与该小题完全重复时，不在单行截断的折叠栏标题里重复渲染 -->
+                <span v-if="(topic.sub_question || []).length && !topicHeaderDuplicatesOnlySub(topic)" class="section-title">{{ displayText(topic.question) || '未命名题目' }}</span>
                 <el-tag size="small">{{ subQuestionCount(topic) }} 题</el-tag>
                 <el-tag
                   v-if="topicGrades[topicIndex] && topicGrades[topicIndex].gradedCount"
@@ -65,31 +65,40 @@
                     <el-tag v-for="image in standaloneImages(topic)" :key="image" size="small" type="info">参考图片：{{ image.split('/').pop() }}</el-tag>
                   </div>
                   <div class="answer-panel">
-                    <div class="answer-label">答案结果文件</div>
-                    <el-table
-                      v-if="answerFileRows(topicIndex, -1, topic).length"
-                      :data="answerFileRows(topicIndex, -1, topic)"
-                      size="small"
-                      border
-                    >
-                      <el-table-column prop="fileName" label="文件名" min-width="180" show-overflow-tooltip />
-                      <el-table-column prop="fileType" label="类型" width="100" />
-                      <el-table-column prop="subtype" label="识别情况" min-width="150" show-overflow-tooltip />
-                      <el-table-column prop="reason" label="答案文件说明" min-width="220" show-overflow-tooltip />
-                      <el-table-column label="状态" width="80">
-                        <template #default="{ row }">
-                          <el-tag size="small" :type="row.status === 'ABNORMAL' ? 'warning' : 'success'">{{ row.status === 'ABNORMAL' ? '异常' : '正常' }}</el-tag>
-                        </template>
-                      </el-table-column>
-                    </el-table>
-                    <div v-else-if="questionTextRows(topicIndex, -1).length" class="answer-text-box">
-                      <div v-for="(row, rowIndex) in questionTextRows(topicIndex, -1)" :key="rowIndex" class="answer-text-line">
-                        <span class="answer-text-desc">{{ row.description }}</span>
-                        <span class="answer-text-content">{{ displayText(row.content) }}</span>
+                    <!-- 文件类答案与文本类答案分栏展示：文本作答（抽取字段 /
+                         数据库卷逐题作答文本）显示“答案结果文本” -->
+                    <template v-if="answerFileRows(topicIndex, -1, topic).length">
+                      <div class="answer-label">答案结果文件</div>
+                      <el-table
+                        :data="answerFileRows(topicIndex, -1, topic)"
+                        size="small"
+                        border
+                      >
+                        <el-table-column prop="fileName" label="文件名" min-width="180" show-overflow-tooltip />
+                        <el-table-column prop="fileType" label="类型" width="100" />
+                        <el-table-column prop="subtype" label="识别情况" min-width="150" show-overflow-tooltip />
+                        <el-table-column prop="reason" label="答案文件说明" min-width="220" show-overflow-tooltip />
+                        <el-table-column label="状态" width="80">
+                          <template #default="{ row }">
+                            <el-tag size="small" :type="row.status === 'ABNORMAL' ? 'warning' : 'success'">{{ row.status === 'ABNORMAL' ? '异常' : '正常' }}</el-tag>
+                          </template>
+                        </el-table-column>
+                      </el-table>
+                    </template>
+                    <template v-else-if="questionTextRows(topicIndex, -1).length || getTopicAnswerText(topic)">
+                      <div class="answer-label">答案结果文本</div>
+                      <div v-if="questionTextRows(topicIndex, -1).length" class="answer-text-box">
+                        <div v-for="(row, rowIndex) in questionTextRows(topicIndex, -1)" :key="rowIndex" class="answer-text-line">
+                          <span class="answer-text-desc">{{ row.description }}</span>
+                          <span class="answer-text-content">{{ displayText(row.content) }}</span>
+                        </div>
+                        <div v-if="answerTextSource(questionTextRows(topicIndex, -1))" class="answer-text-source">{{ answerTextSource(questionTextRows(topicIndex, -1)) }}</div>
                       </div>
-                      <div v-if="answerTextSource(questionTextRows(topicIndex, -1))" class="answer-text-source">{{ answerTextSource(questionTextRows(topicIndex, -1)) }}</div>
-                    </div>
-                    <el-empty v-else description="本题暂无答案结果文件" :image-size="44" />
+                      <div v-else class="answer-text-box">
+                        <div class="answer-text-line"><span class="answer-text-content answer-text-plain">{{ getTopicAnswerText(topic) }}</span></div>
+                      </div>
+                    </template>
+                    <el-empty v-else description="本题暂无答案结果" :image-size="44" />
                   </div>
                   <div v-if="topicGrades[topicIndex]" class="sub-score-summary">
                     <div class="score-line">评阅：{{ questionScoreText(topicGrades[topicIndex]) }}</div>
@@ -105,43 +114,52 @@
                   >
                     <div class="question-head">
                       <span class="question-no">Q{{ subQuestionLabel(topicIndex, subIndex) }}</span>
-                      <span v-if="!subQuestionDuplicatesTopic(topic, subQuestion)" class="question-text">{{ displayText(subQuestion.question) || '未命名题目' }}</span>
+                      <span class="question-text">{{ displayText(subQuestion.question) || '未命名题目' }}</span>
                       <div class="question-head-actions">
                         <el-tag v-if="subGrades.get(`${topicIndex}.${subIndex}`)" size="small" type="success" effect="light">已评阅</el-tag>
                       </div>
                     </div>
-                    <div v-if="subQuestion.display_steps?.length && !subQuestionDuplicatesTopic(topic, subQuestion) && !stepsDuplicateQuestion(subQuestion)" class="steps">
+                    <div v-if="subQuestion.display_steps?.length && !stepsDuplicateQuestion(subQuestion)" class="steps">
                       <div v-for="(step, stepIndex) in subQuestion.display_steps" :key="stepIndex"><span>（{{ stepIndex + 1 }}）</span>{{ displayText(step) }}</div>
                     </div>
                     <div v-if="standaloneImages(subQuestion).length" class="question-images">
                       <el-tag v-for="image in standaloneImages(subQuestion)" :key="image" size="small" type="info">参考图片：{{ image.split('/').pop() }}</el-tag>
                     </div>
                     <div class="answer-panel">
-                      <div class="answer-label">答案结果文件</div>
-                      <el-table
-                        v-if="answerFileRows(topicIndex, subIndex, subQuestion).length"
-                        :data="answerFileRows(topicIndex, subIndex, subQuestion)"
-                        size="small"
-                        border
-                      >
-                        <el-table-column prop="fileName" label="文件名" min-width="180" show-overflow-tooltip />
-                        <el-table-column prop="fileType" label="类型" width="100" />
-                        <el-table-column prop="subtype" label="识别情况" min-width="150" show-overflow-tooltip />
-                        <el-table-column prop="reason" label="答案文件说明" min-width="220" show-overflow-tooltip />
-                        <el-table-column label="状态" width="80">
-                          <template #default="{ row }">
-                            <el-tag size="small" :type="row.status === 'ABNORMAL' ? 'warning' : 'success'">{{ row.status === 'ABNORMAL' ? '异常' : '正常' }}</el-tag>
-                          </template>
-                        </el-table-column>
-                      </el-table>
-                      <div v-else-if="questionTextRows(topicIndex, subIndex).length" class="answer-text-box">
-                        <div v-for="(row, rowIndex) in questionTextRows(topicIndex, subIndex)" :key="rowIndex" class="answer-text-line">
-                          <span class="answer-text-desc">{{ row.description }}</span>
-                          <span class="answer-text-content">{{ displayText(row.content) }}</span>
+                      <!-- 文件类答案与文本类答案分栏展示：文本作答（抽取字段 /
+                           数据库卷逐题作答文本）显示“答案结果文本” -->
+                      <template v-if="answerFileRows(topicIndex, subIndex, subQuestion).length">
+                        <div class="answer-label">答案结果文件</div>
+                        <el-table
+                          :data="answerFileRows(topicIndex, subIndex, subQuestion)"
+                          size="small"
+                          border
+                        >
+                          <el-table-column prop="fileName" label="文件名" min-width="180" show-overflow-tooltip />
+                          <el-table-column prop="fileType" label="类型" width="100" />
+                          <el-table-column prop="subtype" label="识别情况" min-width="150" show-overflow-tooltip />
+                          <el-table-column prop="reason" label="答案文件说明" min-width="220" show-overflow-tooltip />
+                          <el-table-column label="状态" width="80">
+                            <template #default="{ row }">
+                              <el-tag size="small" :type="row.status === 'ABNORMAL' ? 'warning' : 'success'">{{ row.status === 'ABNORMAL' ? '异常' : '正常' }}</el-tag>
+                            </template>
+                          </el-table-column>
+                        </el-table>
+                      </template>
+                      <template v-else-if="questionTextRows(topicIndex, subIndex).length || getTopicAnswerText(subQuestion)">
+                        <div class="answer-label">答案结果文本</div>
+                        <div v-if="questionTextRows(topicIndex, subIndex).length" class="answer-text-box">
+                          <div v-for="(row, rowIndex) in questionTextRows(topicIndex, subIndex)" :key="rowIndex" class="answer-text-line">
+                            <span class="answer-text-desc">{{ row.description }}</span>
+                            <span class="answer-text-content">{{ displayText(row.content) }}</span>
+                          </div>
+                          <div v-if="answerTextSource(questionTextRows(topicIndex, subIndex))" class="answer-text-source">{{ answerTextSource(questionTextRows(topicIndex, subIndex)) }}</div>
                         </div>
-                        <div v-if="answerTextSource(questionTextRows(topicIndex, subIndex))" class="answer-text-source">{{ answerTextSource(questionTextRows(topicIndex, subIndex)) }}</div>
-                      </div>
-                      <el-empty v-else description="本题暂无答案结果文件" :image-size="44" />
+                        <div v-else class="answer-text-box">
+                          <div class="answer-text-line"><span class="answer-text-content answer-text-plain">{{ getTopicAnswerText(subQuestion) }}</span></div>
+                        </div>
+                      </template>
+                      <el-empty v-else description="本题暂无答案结果" :image-size="44" />
                     </div>
                     <div
                       v-if="subGrades.get(`${topicIndex}.${subIndex}`)"
@@ -170,12 +188,13 @@ import { ElMessage } from 'element-plus'
 import {
   getCandidateAssignments,
   getGradingStandardVersions,
+  getLocalPackage as getLocalPackageRegistration,
   getLocalPackageResultData,
   type ExamGradingStandard,
   type LocalGradingRecordItem,
   type StudentAnswerJson
 } from '@/api/teacher-scoring'
-import { extractEmbeddedImagePaths, stripEmbeddedImageMarkers } from '@/utils/local-scoring-package'
+import { answerTextWithImagePaths, extractEmbeddedImagePaths, stripEmbeddedImageMarkers } from '@/utils/local-scoring-package'
 import { getAssignmentFileRows, getAssignmentTextRowsForQuestion } from '@/utils/assignment-files'
 import { findStandardPaperStructure, loadLatestStandardStructure } from '@/utils/paper-structure'
 import { openStudentAnswerFolder } from '@/api/teacher-scoring'
@@ -311,12 +330,17 @@ const questionTextRows = (topicIndex: number, subIndex: number) => {
   const questionNo = subIndex >= 0 ? `${topicIndex + 1}.${subIndex + 1}` : `${topicIndex + 1}`
   return getAssignmentTextRowsForQuestion(assignment.value, questionNo)
 }
+// 数据库卷等按文档作答的科目：抽取字段为空时回退解析阶段逐题 answer 文本；
+// 文本里的图片标记显示为“图片路径（标注）”而非剔除
+const getTopicAnswerText = (node: FormalTopicNode) => answerTextWithImagePaths(node.answer)
 
-// 大题下唯一小题的题干与大题题干相同时（解析结构会把大题题干复制给小题），
-// 小题卡片不再重复显示这段题干，避免"第1大题下面又来一个 Q1 全文"。
-const subQuestionDuplicatesTopic = (topic: FormalTopicNode, subQuestion: FormalTopicNode) => {
+// 大题下仅有唯一小题且大题题干与该小题题干相同时，完整题干保留在下方
+// 小题卡片内多行展示，折叠栏的单行标题不再重复渲染（避免被省略号截断）。
+const topicHeaderDuplicatesOnlySub = (topic: FormalTopicNode) => {
+  const subs = topic.sub_question || []
+  if (subs.length !== 1) return false
   const major = displayText(topic.question).replace(/\s+/g, '')
-  const sub = displayText(subQuestion.question).replace(/\s+/g, '')
+  const sub = displayText(subs[0]?.question).replace(/\s+/g, '')
   return Boolean(major) && major === sub
 }
 
@@ -383,6 +407,22 @@ onMounted(async () => {
     if (![0, 200].includes(response.code)) throw new Error(response.message || '读取考生评阅详情失败')
     const student = response.data?.students?.[0]
     if (!student) throw new Error('未找到该考生的答卷')
+    // 数据库卷等按文档作答的科目：results-data 的 answer_json 可能是归属
+    // 档案（无逐题作答文本），补拉单考生解析树，保证每道题的答案能展示
+    try {
+      const parsedResponse = await getLocalPackageRegistration(
+        String(route.params.subjectId),
+        String(route.params.examId),
+        String(route.params.packageId),
+        { studentNo: studentNo.value }
+      )
+      const parsedEntry = ((parsedResponse.data?.parsed_students || [])[0]) || null
+      if (parsedEntry) {
+        student.answer_json = { ...(student.answer_json || {}), ...parsedEntry }
+      }
+    } catch {
+      // 补拉失败不影响既有展示
+    }
     // 标准版本（含结构快照）先于题目树加载：题目树按任务/最新标准的快照展示结构
     let standardVersions: ExamGradingStandard[] = []
     let latestStructureFallback: Record<string, any> | null = null
@@ -715,6 +755,12 @@ onMounted(async () => {
 .answer-text-source {
   color: #8b97a8;
   font-size: 12px;
+}
+
+/* 数据库卷等逐题作答文本的纯文本展示：保留换行 */
+.answer-text-plain {
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
 }
 
 @media (max-width: 640px) {

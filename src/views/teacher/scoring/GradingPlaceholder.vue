@@ -72,13 +72,17 @@
                   <div class="batch-standard-meta">
                     <div class="batch-standard-students">
                       <span class="student-label">考号：</span>
+                      <!-- 大包试阅可能选中上万名考生：只展示前 8 个考号 + 人数 -->
                       <el-tag
-                        v-for="studentNo in trialStudentNos"
+                        v-for="studentNo in trialStudentNos.slice(0, 8)"
                         :key="studentNo"
                         size="small"
                         effect="plain"
                       >
                         {{ studentNo }}
+                      </el-tag>
+                      <el-tag v-if="trialStudentNos.length > 8" size="small" type="info" effect="plain">
+                        等 {{ trialStudentNos.length }} 人
                       </el-tag>
                     </div>
                     <span>MCP：{{ getEffectiveMcpLabelForQuestion(currentQuestionNo) || '未配置' }}</span>
@@ -108,13 +112,17 @@
                   <div class="batch-standard-meta">
                     <div class="batch-standard-students">
                       <span class="student-label">考号：</span>
+                      <!-- 大包试阅可能选中上万名考生：只展示前 8 个考号 + 人数 -->
                       <el-tag
-                        v-for="studentNo in trialStudentNos"
+                        v-for="studentNo in trialStudentNos.slice(0, 8)"
                         :key="studentNo"
                         size="small"
                         effect="plain"
                       >
                         {{ studentNo }}
+                      </el-tag>
+                      <el-tag v-if="trialStudentNos.length > 8" size="small" type="info" effect="plain">
+                        等 {{ trialStudentNos.length }} 人
                       </el-tag>
                     </div>
                     <span>题目：{{ paperQuestionNos.length }} 道题</span>
@@ -184,13 +192,18 @@
                   <div class="batch-standard-meta">
                     <div class="batch-standard-students">
                       <span class="student-label">考号：</span>
+                      <!-- 大包每题可挂上万名考生：只展示前 8 个考号 + 人数，
+                           避免一次性渲染上万 el-tag 组件撑爆渲染进程 -->
                       <el-tag
-                        v-for="studentNo in getQuestionTargetStudentNos(questionNo)"
+                        v-for="studentNo in getQuestionTargetStudentNos(questionNo).slice(0, 8)"
                         :key="studentNo"
                         size="small"
                         effect="plain"
                       >
                         {{ studentNo }}
+                      </el-tag>
+                      <el-tag v-if="getQuestionTargetStudentNos(questionNo).length > 8" size="small" type="info" effect="plain">
+                        等 {{ getQuestionTargetStudentNos(questionNo).length }} 人
                       </el-tag>
                     </div>
                     <span>MCP：{{ getEffectiveMcpLabelForQuestion(questionNo) || '未配置' }}</span>
@@ -232,8 +245,11 @@
 
           <div v-if="isBatchMode" class="source-content batch-source">
             <el-empty v-if="!activeBatchTargets.length" description="暂无批量评阅内容，请返回试卷包详情页选择题目" />
-            <el-collapse v-else :model-value="activeBatchTargets.map((_, index) => String(index + 1))" class="blank-paper-collapse">
-              <el-collapse-item v-for="(target, targetIndex) in activeBatchTargets" :key="target.key" :name="String(targetIndex + 1)">
+            <!-- 评阅目标分页渲染：大包（851 名考生 × 全部题目）有上万个目标，
+                 一次性渲染全部折叠面板会产生海量 DOM 直接闪退 -->
+            <template v-else>
+              <el-collapse :model-value="visibleBatchTargets.map((_, index) => String(index + 1))" class="blank-paper-collapse">
+              <el-collapse-item v-for="(target, targetIndex) in visibleBatchTargets" :key="target.key" :name="String(targetIndex + 1)">
                 <template #title>
                   <strong>{{ target.label }}</strong>
                   <span class="section-title">{{ getDisplayText(getBatchDisplaySubQuestion(target)?.question) || '未命名题目' }}</span>
@@ -251,13 +267,23 @@
                         </div>
                         <div v-if="extractionAnswerRowsFor(target.student.student_no, getBatchQuestionNo(target)).source" class="answer-text-source">来源：{{ extractionAnswerRowsFor(target.student.student_no, getBatchQuestionNo(target)).source }}</div>
                       </div>
-                      <RichImageContent v-else :text="getQuestionAnswerText(getBatchDisplaySubQuestion(target))" text-class="answer-text" :resolve="resolveImageUrl" @preview="previewImage" />
+                      <RichImageContent v-else :text="getQuestionDisplayAnswerText(getBatchDisplaySubQuestion(target))" text-class="answer-text" :resolve="resolveImageUrl" @preview="previewImage" />
                       <ImageList :images="getBatchDisplaySubQuestion(target)?.answer_images || []" :resolve="resolveImageUrl" @preview="previewImage" />
                     </div>
                   </div>
                 </div>
               </el-collapse-item>
             </el-collapse>
+              <el-pagination
+                v-if="activeBatchTargets.length > BATCH_TARGET_PAGE_SIZE"
+                class="batch-target-pagination"
+                layout="total, prev, pager, next"
+                :page-size="BATCH_TARGET_PAGE_SIZE"
+                :total="activeBatchTargets.length"
+                :current-page="batchTargetPage"
+                @current-change="(page: number) => batchTargetPage = page"
+              />
+            </template>
           </div>
 
           <div v-else-if="currentStudent" class="source-content">
@@ -315,7 +341,7 @@
                         </div>
                         <div v-if="extractionAnswerRowsFor(displayStudent?.student_no || '', String(topicIndex + 1)).source" class="answer-text-source">来源：{{ extractionAnswerRowsFor(displayStudent?.student_no || '', String(topicIndex + 1)).source }}</div>
                       </div>
-                      <RichImageContent v-else :text="getQuestionAnswerText(topic)" text-class="answer-text" :resolve="resolveImageUrl" @preview="previewImage" />
+                      <RichImageContent v-else :text="getQuestionDisplayAnswerText(topic)" text-class="answer-text" :resolve="resolveImageUrl" @preview="previewImage" />
                       <ImageList :images="topic.answer_images || []" :resolve="resolveImageUrl" @preview="previewImage" />
                     </div>
                   </div>
@@ -336,7 +362,7 @@
                         </div>
                         <div v-if="extractionAnswerRowsFor(displayStudent?.student_no || '', `${topicIndex + 1}.${subIndex + 1}`).source" class="answer-text-source">来源：{{ extractionAnswerRowsFor(displayStudent?.student_no || '', `${topicIndex + 1}.${subIndex + 1}`).source }}</div>
                       </div>
-                      <RichImageContent v-else :text="getQuestionAnswerText(subQuestion)" text-class="answer-text" :resolve="resolveImageUrl" @preview="previewImage" />
+                      <RichImageContent v-else :text="getQuestionDisplayAnswerText(subQuestion)" text-class="answer-text" :resolve="resolveImageUrl" @preview="previewImage" />
                       <ImageList :images="subQuestion.answer_images || []" :resolve="resolveImageUrl" @preview="previewImage" />
                     </div>
                   </div>
@@ -359,7 +385,7 @@
                     </div>
                     <div v-if="extractionAnswerRowsFor(displayStudent?.student_no || '', currentQuestionNo).source" class="answer-text-source">来源：{{ extractionAnswerRowsFor(displayStudent?.student_no || '', currentQuestionNo).source }}</div>
                   </div>
-                  <RichImageContent v-else :text="getQuestionAnswerText(displayTargetSubQuestion)" text-class="answer-text" :resolve="resolveImageUrl" @preview="previewImage" />
+                  <RichImageContent v-else :text="getQuestionDisplayAnswerText(displayTargetSubQuestion)" text-class="answer-text" :resolve="resolveImageUrl" @preview="previewImage" />
                   <ImageList :images="displayTargetSubQuestion?.answer_images || []" :resolve="resolveImageUrl" @preview="previewImage" />
                 </div>
                 </div>
@@ -387,9 +413,11 @@ import { useRoute, useRouter } from 'vue-router';
 import { ElMessage } from 'element-plus';
 import { ArrowLeft, ArrowRight, CircleCheck, Loading } from '@element-plus/icons-vue';
 import { listServices } from '@/api/mcp';
+import { apiPrefix } from '@/api';
 import type { McpServiceInfo } from '@/types/marketplace';
 import { getCandidateAssignments, getGradingStandardVersions, getGradingTemplates, getLocalGradingRecords, getLocalPackage as getLocalPackageRegistration, gradeBatchWithMcp, gradeBatchWithMcpAsync, gradeWithMcp, type BatchGradingResult, type BatchGradingSubQuestion, type BatchGradingTarget, type CandidateAssignmentRecord, type ExamGradingStandard, type ExamGradingTemplate, type GradingPayload, type GradingResult, type GradingStandardItem, type GradingTemplateItem, type LocalGradingRecordItem, type StudentQuestionJson, type StudentSubQuestionJson } from '@/api/teacher-scoring';
 import {
+  answerTextWithImagePaths,
   buildImageResolver,
   calculateTotalScore,
   extractEmbeddedImagePaths,
@@ -902,21 +930,43 @@ const templateOptions = computed(() => gradingTemplates.value.map((template) => 
 })));
 const selectedTemplate = computed(() => null);
 const paperQuestionNos = computed(() => {
-  const values = new Set<string>();
-  // 整卷题号清单按展示结构（阅卷标准快照优先，含教师新增题）与考生答卷
-  // 合并后推导，与题目树一致；无快照时行为与原来（考生解析结构）相同。
-  paperModeStudents.value.forEach((student) => buildBlankPaperQuestions(
+  // 按大题维度统计最大小题数：大包按需加载（studentsMeta）模式下，未加载
+  // 完整解析树的占位考生与已加载考生混在同一列表中，对仅含 1 道小题的大题，
+  // buildBlankPaperQuestions 会分别产出“无子题(1)”和“1 道子题(1.1)”。
+  // 直接合并为 Set 会同时出现 "1" 和 "1.1"，后续大题分组把同一道题重复计入
+  // 两次导致满分翻倍（如 5+3=8 变成 10+6=16）。统一按每道大题观测到的最大
+  // 小题数展开，保证同一大题只产出一种口径。
+  const maxSubCountByTopic = new Map<number, number>();
+  const recordTopics = (topics: any[]) => {
+    topics.forEach((topic: any, topicIndex: number) => {
+      const subCount = Array.isArray(topic?.sub_question) ? topic.sub_question.length : 0;
+      const previous = maxSubCountByTopic.get(topicIndex);
+      if (previous === undefined || subCount > previous) {
+        maxSubCountByTopic.set(topicIndex, subCount);
+      }
+    });
+  };
+  if (displayStructure.value) {
+    recordTopics(buildBlankPaperQuestions([], displayStructure.value));
+  }
+  paperModeStudents.value.forEach((student) => recordTopics(buildBlankPaperQuestions(
     getQuestionList(student.answer_json || null),
     displayStructure.value
-  ).forEach((topic: any, topicIndex: number) => {
-    const subs = topic.sub_question || [];
-    if (subs.length) subs.forEach((_: any, subIndex: number) => values.add(`${topicIndex + 1}.${subIndex + 1}`));
-    else values.add(String(topicIndex + 1));
-  }));
-  return Array.from(values).sort((a, b) => {
-    const left = parseQuestionNoToIndexes(a); const right = parseQuestionNoToIndexes(b);
-    return (left?.topicIndex || 0) - (right?.topicIndex || 0) || (left?.subIndex || -1) - (right?.subIndex || -1);
-  });
+  )));
+  const values: string[] = [];
+  Array.from(maxSubCountByTopic.keys())
+    .sort((a, b) => a - b)
+    .forEach((topicIndex) => {
+      const subCount = maxSubCountByTopic.get(topicIndex) || 0;
+      if (subCount > 0) {
+        for (let subIndex = 0; subIndex < subCount; subIndex += 1) {
+          values.push(`${topicIndex + 1}.${subIndex + 1}`);
+        }
+      } else {
+        values.push(String(topicIndex + 1));
+      }
+    });
+  return values;
 });
 const selectedTemplateItemMap = computed(() => new Map<string, GradingTemplateItem>());
 
@@ -1237,7 +1287,15 @@ const getMcpServiceNameByUuid = (uuid: string) => {
 
 onMounted(async () => {
   await loadData();
-  await Promise.allSettled([loadMcpServices(), loadTrialStandards(), loadCandidateAssignmentResults()]);
+  // 归属结果按需加载：当前考生的记录由 currentStudent 侦听器拉取，
+  // 批量/整卷评分发起时再按批加载，挂载阶段不再整包拉取 6.6MB；
+  // 等待首位考生解析树就绪，保证自动整卷评阅的题号口径稳定一致。
+  const firstStudentNo = String(currentStudent.value?.student_no || paperModeStudents.value[0]?.student_no || '').trim();
+  await Promise.allSettled([
+    loadMcpServices(),
+    loadTrialStandards(),
+    ...(firstStudentNo ? [ensureParsedDataForStudent(firstStudentNo)] : [])
+  ]);
   // 批量评分需要在试卷包加载完成后按任务绑定的标准为每道题初始化选择值。
   if (taskStandardId.value && isBatchMode.value) {
     const nextSelections = { ...selectedBatchStandardIdMap.value };
@@ -1347,6 +1405,75 @@ onBeforeUnmount(() => {
   window.removeEventListener('keydown', handleKeydown);
 });
 
+// 单个考生的完整解析树按需加载：考生名册（studentsMeta）只含学号，
+// 当前评阅考生的作答树评到谁就取谁，避免整包 12MB 一次性进前端
+const parsedDataLoadedStudents = new Set<string>();
+const parsedDataInFlight = new Map<string, Promise<void>>();
+const ensureParsedDataForStudent = async (studentNo: string) => {
+  const key = String(studentNo || '').trim();
+  const pkg = localPackage.value;
+  if (!key || !pkg) return;
+  const target = (pkg.students || []).find((student) => String(student.student_no || '').trim() === key);
+  if (!target) return;
+  if (Array.isArray((target.answer_json as any)?.result) || parsedDataLoadedStudents.has(key)) return;
+  const existingPromise = parsedDataInFlight.get(key);
+  if (existingPromise) {
+    await existingPromise;
+    return;
+  }
+  const requestPromise = (async () => {
+    try {
+      const response = await getLocalPackageRegistration(
+        String(route.params.subjectId),
+        String(route.params.examId),
+        String(pkg.local_package_id || String(route.params.packageId || '').replace(/^local_/, '')),
+        { studentNo: key }
+      );
+      // 旧版后端不支持 student_no 参数时会返回整包名单：按学号精确匹配，
+      // 避免把其他考生的作答树错挂到当前考生上
+      const entry = (response.data?.parsed_students || []).find((item: any) => (
+        String(item?.id || item?.studentId || item?.student_no || '').trim() === key
+      )) || null;
+      // 该考生的答卷插图条目并入包图片清单（按需模式下后端不再整包下发图片清单）
+      const manifest = Array.isArray(response.data?.parsed_image_manifest) ? response.data.parsed_image_manifest : [];
+      if (manifest.length && localPackage.value) {
+        const known = new Set((localPackage.value.images || []).map((image) => String(image.relativePath || '').toLowerCase()));
+        const additions = manifest.map((image: any) => {
+          const relativePath = String(image.relative_path || image.name || '').replace(/^image\/?media\//i, 'media/');
+          const filePath = String(image.storage_path || relativePath).replace(/\\/g, '/');
+          return {
+            name: String(image.name || relativePath.split('/').pop() || 'image'),
+            relativePath,
+            type: String(image.type || `image/${image.file_type || 'png'}`),
+            size: Number(image.file_size || image.size || 0),
+            blob: new Blob([], { type: String(image.type || `image/${image.file_type || 'png'}`) }),
+            url: `${apiPrefix}/teacher-scoring/subjects/${route.params.subjectId}/exams/${route.params.examId}/local-packages/${localPackage.value!.local_package_id}/files?path=${encodeURIComponent(filePath)}`
+          };
+        }).filter((image: any) => !known.has(image.relativePath.toLowerCase()));
+        if (additions.length) localPackage.value.images = [...(localPackage.value.images || []), ...additions];
+      }
+      if (entry) {
+        target.answer_json = entry;
+        parsedDataLoadedStudents.add(key);
+      }
+    } catch (error) {
+      console.warn('按考生读取解析数据失败', error);
+    } finally {
+      parsedDataInFlight.delete(key);
+    }
+  })();
+  parsedDataInFlight.set(key, requestPromise);
+  await requestPromise;
+};
+// 当前评阅考生切换时按需拉取其完整解析树，并预取下一位考生（翻页免等待）
+watch(() => String(currentStudent.value?.student_no || '').trim(), (studentNo) => {
+  if (!studentNo) return;
+  void ensureParsedDataForStudent(studentNo);
+  const index = paperModeStudents.value.findIndex((student) => String(student.student_no || '').trim() === studentNo);
+  const nextStudent = index >= 0 ? paperModeStudents.value[index + 1] : undefined;
+  if (nextStudent?.student_no) void ensureParsedDataForStudent(String(nextStudent.student_no).trim());
+}, { immediate: true });
+
 const loadData = async () => {
   loading.value = true;
   try {
@@ -1358,7 +1485,8 @@ const loadData = async () => {
         const response = await getLocalPackageRegistration(
           String(route.params.subjectId),
           String(route.params.examId),
-          remoteLocalPackageId
+          remoteLocalPackageId,
+          { studentsMeta: true }
         );
         const remote = response.data;
         const remoteStudents = Array.isArray(remote?.parsed_students) ? remote.parsed_students : [];
@@ -1510,26 +1638,43 @@ const extractionAnswerRowsFor = (studentNo: string, questionNo: string) => {
   };
 };
 
-const candidateAssignmentLoaded = ref(false);
-const loadCandidateAssignmentResults = async () => {
+// 单个考生按需加载：整包全量拉取（851 名考生约 6.6MB）会推高进入评阅
+// 页面的内存峰值，改为“展示/评分到谁就取谁”
+const singleAssignmentInFlight = new Map<string, Promise<void>>();
+const ensureAssignmentForStudent = async (studentNo: string) => {
+  const key = String(studentNo || '').trim();
   const localId = localPackage.value?.local_package_id || String(route.params.packageId || '').replace(/^local_/, '');
-  if (!localId || !/^\d+$/.test(String(localId))) return;
-  try {
-    const response = await getCandidateAssignments(String(route.params.subjectId), String(route.params.examId), localId);
-    if (![0, 200].includes(response?.code)) return;
-    const next: Record<string, CandidateAssignmentRecord> = {};
-    (response.data?.assignments || []).forEach((record) => {
-      const studentNo = String(record.student_no || '').trim();
-      if (studentNo) next[studentNo] = record;
-    });
-    candidateAssignmentMap.value = next;
-  } catch (error) {
-    console.warn('读取答案抽取结果失败，试阅结果页将显示传统答案文本', error);
-    candidateAssignmentMap.value = {};
-  } finally {
-    candidateAssignmentLoaded.value = true;
+  if (!key || !localId || !/^\d+$/.test(String(localId))) return;
+  if (candidateAssignmentMap.value[key]) return;
+  const existingPromise = singleAssignmentInFlight.get(key);
+  if (existingPromise) {
+    await existingPromise;
+    return;
   }
+  const requestPromise = (async () => {
+    try {
+      const response = await getCandidateAssignments(String(route.params.subjectId), String(route.params.examId), String(localId), key);
+      if (![0, 200].includes(response?.code)) return;
+      const record = (response.data?.assignments || [])[0];
+      if (record) candidateAssignmentMap.value = { ...candidateAssignmentMap.value, [key]: record };
+    } catch (error) {
+      console.warn('按考生读取答案抽取结果失败', error);
+    } finally {
+      singleAssignmentInFlight.delete(key);
+    }
+  })();
+  singleAssignmentInFlight.set(key, requestPromise);
+  await requestPromise;
 };
+// 展示当前考生的作答内容/文件清单前，确保该考生的归属结果已加载；
+// 同时预取下一位考生的归属结果，翻页免等待
+watch(() => String(currentStudent.value?.student_no || '').trim(), (studentNo) => {
+  if (!studentNo) return;
+  void ensureAssignmentForStudent(studentNo);
+  const index = paperModeStudents.value.findIndex((student) => String(student.student_no || '').trim() === studentNo);
+  const nextStudent = index >= 0 ? paperModeStudents.value[index + 1] : undefined;
+  if (nextStudent?.student_no) void ensureAssignmentForStudent(String(nextStudent.student_no).trim());
+}, { immediate: true });
 
 const STANDARD_LOAD_TIMEOUT_MS = 12000;
 
@@ -1901,6 +2046,8 @@ const collectAnswerFileItems = (value: any): any[] => {
 // 附件不走文本：文件清单在“答案结果文件”栏展示，并通过 answer_files_json /
 // answer_file_names 传给评分服务——把附件描述拼进文本会误导教师、污染判分材料。
 const getQuestionAnswerText = (question: any) => getDisplayText(question?.answer);
+// 展示层作答文本：图片标记显示为“图片路径（标注）”，与评阅详情页口径一致
+const getQuestionDisplayAnswerText = (question: any) => answerTextWithImagePaths(question?.answer);
 
 const getQuestionAnswerFileNames = (question: any): string[] => Array.from(new Set(
   collectAnswerFileItems(question?.answer_files)
@@ -2133,6 +2280,19 @@ watch(paperModeStudents, (students) => {
   }
 }, { flush: 'post' });
 
+// 评阅目标列表分页渲染：大包（851 名考生 × 全部题目）有上万个目标，
+// 一次性渲染全部折叠面板会产生海量 DOM 直接闪退，每页只渲染 20 个
+const BATCH_TARGET_PAGE_SIZE = 20;
+const batchTargetPage = ref(1);
+const visibleBatchTargets = computed<BatchTargetView[]>(() => {
+  const start = (batchTargetPage.value - 1) * BATCH_TARGET_PAGE_SIZE;
+  return activeBatchTargets.value.slice(start, start + BATCH_TARGET_PAGE_SIZE);
+});
+watch(() => activeBatchTargets.value.length, (total) => {
+  const maxPage = Math.max(1, Math.ceil(total / BATCH_TARGET_PAGE_SIZE));
+  if (batchTargetPage.value > maxPage) batchTargetPage.value = maxPage;
+});
+
 type MajorBatchGroup = {
   key: string;
   student: LocalStudentAnswer;
@@ -2144,21 +2304,44 @@ type MajorBatchGroup = {
 
 const buildMajorBatchGroups = (sourceTargets: BatchTargetView[]): MajorBatchGroup[] => {
   const groupMap = new Map<string, MajorBatchGroup>();
+  // 数据库卷的评分服务（SQL 逐采分点评分、逐题简答评分等）按“单题”设计：
+  // 每次调用只评一道小题（各自的作答 SQL/文本 + 各自的评分标准与满分）。
+  // 按大题合并调用会让服务把整道大题的得分（如 7.5/35）原样记到每个小题
+  // 头上，且小题间评语互相串写，因此数据库卷按小题独立分组。
+  const examLabel = String(
+    route.query.examName
+    || localPackage.value?.package_name
+    || ''
+  );
+  const perSubGrouping = /数据库/.test(examLabel);
   sourceTargets.forEach((target) => {
     const questionNo = getBatchQuestionNo(target);
     const serviceUuids = getEffectiveMcpListForTarget(target, questionNo);
+    // 二选一/三选一大题：各小题是互斥的独立选题（如第二大题 PR/DW、
+    // 第三大题 Animate/3ds Max/Unity）。合并成大题请求会让服务按大题
+    // 题干探测选题（如三选一题干里排在首位的关键词），考生实际做的
+    // 选题可能被漏评；按小题独立调用后，每个小题带自己的题干与答案
+    // 文件，服务返回什么就保存什么，与评分服务返回口径一致。
+    const isElectiveTopic = /(?:[一二三四五]|\d+)\s*选一/.test(getDisplayText(getBatchTopic(target)?.question || ''));
     serviceUuids.forEach((serviceUuid) => {
       const singleKey = `${target.student.student_no}__topic${target.topicIndex + 1}__sub${target.subIndex}__svc${serviceUuid}`;
-      // module: 前缀的裸模块（如 SQL 单题评分器）一次只能评一道题，
-      // 不能按大题合并调用，需按小题独立分组
-      const isSingleQuestionService = String(serviceUuid).startsWith('module:');
-      // 二选一/三选一大题：各小题是互斥的独立选题（如第二大题 PR/DW、
-      // 第三大题 Animate/3ds Max/Unity）。合并成大题请求会让服务按大题
-      // 题干探测选题（如三选一题干里排在首位的关键词），考生实际做的
-      // 选题可能被漏评；按小题独立调用后，每个小题带自己的题干与答案
-      // 文件，服务返回什么就保存什么，与评分服务返回口径一致。
-      const isElectiveTopic = /(?:[一二三四五]|\d+)\s*选一/.test(getDisplayText(getBatchTopic(target)?.question || ''));
-      if (isSingleQuestionService || isElectiveTopic) {
+      // module: 前缀的裸模块（如 SQL 单题评分器）或数据库科目专用评分服务
+      // 一次只评一道小题，不能按大题合并调用，需按小题独立分组（即使试卷包
+      // 名称不含“数据库”字样，如 32A，也同样按小题拆分传参）
+      const serviceLabel = getMcpServiceLabelByValue(serviceUuid);
+      const isSingleQuestionService = String(serviceUuid).startsWith('module:') || /数据库/.test(serviceLabel);
+      if (isSingleQuestionService || perSubGrouping) {
+        groupMap.set(singleKey, {
+          key: singleKey,
+          student: target.student,
+          topicIndex: target.topicIndex,
+          serviceUuid,
+          targets: [target],
+          serviceCount: serviceUuids.length
+        });
+        return;
+      }
+      if (isElectiveTopic) {
         groupMap.set(singleKey, {
           key: singleKey,
           student: target.student,
@@ -2222,7 +2405,13 @@ const buildMajorQuestionText = (group: MajorBatchGroup) => {
 };
 
 const buildMajorAnswerText = (group: MajorBatchGroup) => group.targets
-  .map((target) => `Q${getBatchQuestionNo(target)}：${getBatchAnswerText(target)}`)
+  .map((target) => {
+    const questionNo = getBatchQuestionNo(target);
+    const answerText = hasExtractionAnswerTextForQuestion(group.student.student_no, questionNo)
+      ? getExtractionAnswerTextForQuestion(group.student.student_no, questionNo)
+      : getBatchAnswerText(target);
+    return `Q${questionNo}：${answerText}`;
+  })
   .filter(Boolean)
   .join('\n\n');
 
@@ -2244,8 +2433,7 @@ const findMajorImageFile = (group: MajorBatchGroup) => {
   return undefined;
 };
 
-const buildBatchPayloadTargets = async () => {
-  const sourceTargets = activeBatchTargets.value;
+const buildBatchPayloadTargets = async (sourceTargets: BatchTargetView[]) => {
   const groups = buildMajorBatchGroups(sourceTargets);
   const nested = await Promise.all(groups.map(async (group) => {
     // 单小题分组（如单题评分模块）直接按小题平铺调用，
@@ -2333,12 +2521,6 @@ const saveAndStartBatchGrading = async (): Promise<boolean> => {
     ElMessage.warning(isPaperMode.value ? '暂无整卷评阅内容，请先配置阅卷标准' : '暂无批量评阅内容，请先选择题目');
     return false;
   }
-  // 归属数据是页面挂载时异步拉的：评分发起前确保它已就绪，否则结果行
-  // 取不到「答案结果文件」（小题行的文件清单从归属档案按题取）
-  if (!candidateAssignmentLoaded.value) {
-    await loadCandidateAssignmentResults();
-  }
-  const payloadTargets = await buildBatchPayloadTargets();
   const batchTargets = activeBatchTargets.value;
   const missingMcp = batchTargets.filter((target) => !getMajorEffectiveMcpValue(target, getBatchQuestionNo(target)));
   if (missingMcp.length) {
@@ -2346,7 +2528,8 @@ const saveAndStartBatchGrading = async (): Promise<boolean> => {
     return false;
   }
   if (isTrialMode.value && autoMode.value && window.parent !== window) {
-    return await runTemporaryTrialBatch(payloadTargets.filter(Boolean) as BatchGradingTarget[]);
+    // 临时试阅逐题顺序提交，载荷逐题构建，内存天然有界
+    return await runTemporaryTrialBatch((await buildBatchPayloadTargets(batchTargets)).filter(Boolean) as BatchGradingTarget[]);
   }
   gradingLoading.value = true;
   gradingResult.value = null;
@@ -2363,37 +2546,82 @@ const saveAndStartBatchGrading = async (): Promise<boolean> => {
     batchTargets.map((target) => String(target.student?.student_no || '').trim()).filter(Boolean)
   ).size;
   notifyParentProgress(0, studentTotalCount, '正在调用 MCP 评分服务...');
+  // 整包按考生分块：先按考生切分目标视图，再逐批“按需加载该批归属 →
+  // 构建该批载荷 → 提交评分”。一次性构建/序列化 851 名考生 × 全部题目
+  // 的载荷（上百 MB）会把渲染进程打爆；后端每完成一题立即落库，单批
+  // 失败不影响已落库的评分。
+  const targetsByStudent = new Map<string, BatchTargetView[]>();
+  batchTargets.forEach((target) => {
+    const key = String(target.student?.student_no || '').trim() || `__ungrouped__${targetsByStudent.size}`;
+    const list = targetsByStudent.get(key) || [];
+    list.push(target);
+    targetsByStudent.set(key, list);
+  });
+  const GRADE_CHUNK_STUDENTS = 10;
+  const batchChunks: BatchTargetView[][] = [];
+  const studentGroups = Array.from(targetsByStudent.values());
+  for (let index = 0; index < studentGroups.length; index += GRADE_CHUNK_STUDENTS) {
+    batchChunks.push(studentGroups.slice(index, index + GRADE_CHUNK_STUDENTS).flat());
+  }
   try {
-    const response = await gradeBatchWithMcpAsync({
-      subject_id: String(route.params.subjectId),
-      exam_id: String(route.params.examId),
-      local_package_id: localPackage.value?.local_package_id || String(route.params.packageId),
-      package_fingerprint: localPackage.value?.package_fingerprint,
-      quick_fingerprint: localPackage.value?.quick_fingerprint,
-      student_no_hash: localPackage.value?.student_no_hash,
-      is_trial: isTrialMode.value,
-      mode: mode.value,
-      targets: payloadTargets.filter(Boolean) as BatchGradingTarget[]
-    }, (progress) => {
-      // 后端线程池按“题 × 考生”并发评分，每完成一题立即落库；这里轮询展示进度
-      const stageText = `并发评分进度：${progress.completed}/${progress.total}${progress.failed_count ? `（失败 ${progress.failed_count}）` : ''}`;
-      batchProgressText.value = stageText;
-      const studentCompleted = Number((progress as any).completed_students ?? 0);
-      const studentTotal = Number((progress as any).total_students ?? 0) || studentTotalCount;
-      notifyParentProgress(studentCompleted, studentTotal, stageText);
-    });
-    const batchResult = unwrapGradingApiData<BatchGradingResult>(response);
-    batchGradingResult.value = batchResult || null;
+    let completedStudentsOverall = 0;
+    let savedTrialRecordsOverall = 0;
+    let lastChunkResult: BatchGradingResult | null = null;
+    for (let chunkIndex = 0; chunkIndex < batchChunks.length; chunkIndex += 1) {
+      const chunkViews = batchChunks[chunkIndex];
+      const chunkStudentNos = Array.from(new Set(
+        chunkViews.map((target) => String(target.student?.student_no || '').trim()).filter(Boolean)
+      ));
+      const chunkStudentCount = chunkStudentNos.length;
+      const chunkLabel = batchChunks.length > 1 ? `（第 ${chunkIndex + 1}/${batchChunks.length} 批）` : '';
+      // 本批考生的归属结果（文件清单/抽取文本）与完整解析树（作答文本）
+      // 按需加载后再构建载荷
+      await Promise.all([
+        ...chunkStudentNos.map((studentNo) => ensureAssignmentForStudent(studentNo)),
+        ...chunkStudentNos.map((studentNo) => ensureParsedDataForStudent(studentNo))
+      ]);
+      const chunkPayloadTargets = (await buildBatchPayloadTargets(chunkViews)).filter(Boolean) as BatchGradingTarget[];
+      const response = await gradeBatchWithMcpAsync({
+        subject_id: String(route.params.subjectId),
+        exam_id: String(route.params.examId),
+        local_package_id: localPackage.value?.local_package_id || String(route.params.packageId),
+        package_fingerprint: localPackage.value?.package_fingerprint,
+        quick_fingerprint: localPackage.value?.quick_fingerprint,
+        student_no_hash: localPackage.value?.student_no_hash,
+        is_trial: isTrialMode.value,
+        mode: mode.value,
+        targets: chunkPayloadTargets
+      }, (progress) => {
+        // 后端线程池按“题 × 考生”并发评分，每完成一题立即落库；这里轮询展示进度，
+        // 进度按考生粒度跨批累计
+        const stageText = `并发评分进度${chunkLabel}：${progress.completed}/${progress.total}${progress.failed_count ? `（失败 ${progress.failed_count}）` : ''}`;
+        batchProgressText.value = stageText;
+        const studentCompleted = Number((progress as any).completed_students ?? 0);
+        const studentTotal = Number((progress as any).total_students ?? 0) || chunkStudentCount;
+        notifyParentProgress(
+          Math.min(completedStudentsOverall + studentCompleted, studentTotalCount),
+          studentTotalCount,
+          stageText
+        );
+      });
+      const batchResult = unwrapGradingApiData<BatchGradingResult>(response);
+      lastChunkResult = batchResult || lastChunkResult;
+      if (isTrialMode.value) {
+        batchResult?.results?.forEach((item) => mergeTrialGradingRecord(item.grading_record));
+        savedTrialRecordsOverall += batchResult?.results?.filter((item) => item.grading_record).length || 0;
+      }
+      completedStudentsOverall += chunkStudentCount;
+    }
+    batchGradingResult.value = lastChunkResult;
     if (isTrialMode.value) {
-      batchResult?.results?.forEach((item) => mergeTrialGradingRecord(item.grading_record));
       await loadTrialGradingRecords();
-      const savedCount = batchResult?.results?.filter((item) => item.grading_record).length || 0;
-      if (!savedCount) {
-        const saveError = batchResult?.results?.find((item) => item.save_error)?.save_error;
+      if (!savedTrialRecordsOverall) {
+        const chunkResults = lastChunkResult?.results || [];
+        const saveError = chunkResults.find((item) => item.save_error)?.save_error;
         // 评分服务本身失败（如评分标准引用的 MCP 实例已删除）时，
         // 优先展示具体失败原因，而不是笼统的“未收到试阅记录”
-        const gradeError = batchResult?.results?.find((item) => item.error)?.error;
-        const failedLabel = batchResult?.results?.find((item) => item.error)?.question_label;
+        const gradeError = chunkResults.find((item) => item.error)?.error;
+        const failedLabel = chunkResults.find((item) => item.error)?.question_label;
         ElMessage.warning(
           saveError ? `评分完成，但未保存试阅记录：${saveError}`
             : gradeError ? `评分失败${failedLabel ? `（${failedLabel}）` : ''}：${gradeError}`
@@ -2407,11 +2635,12 @@ const saveAndStartBatchGrading = async (): Promise<boolean> => {
       // 正式评阅完成后刷新记录，保证页面上各题分数与总分立即按正式记录展示
       await loadTrialGradingRecords();
     }
-    ElMessage.success('批量评分完成');
+    ElMessage.success(batchChunks.length > 1 ? `批量评分完成（已分 ${batchChunks.length} 批提交）` : '批量评分完成');
     return true;
   } catch (error: any) {
     console.error('批量MCP评分失败', error);
-    ElMessage.error(error?.response?.data?.message || error?.message || '批量MCP评分失败');
+    const chunkHint = batchChunks.length > 1 ? `（评分按批提交，已完成的评分结果已保留；请重新发起评阅以继续）` : '';
+    ElMessage.error(`${error?.response?.data?.message || error?.message || '批量MCP评分失败'}${chunkHint}`);
     return false;
   } finally {
     gradingLoading.value = false;

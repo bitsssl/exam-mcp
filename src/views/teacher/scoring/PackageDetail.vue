@@ -230,22 +230,35 @@
                 <div v-if="topic.display_steps?.length" class="steps"><div v-for="(step, stepIndex) in topic.display_steps" :key="stepIndex"><span>（{{ stepIndex + 1 }}）</span>{{ getDisplayText(step) }}</div></div>
                 <div v-if="getStandaloneQuestionImages(topic).length" class="question-images"><el-tag v-for="image in getStandaloneQuestionImages(topic)" :key="image" size="small" type="info">参考图片：{{ image.split('/').pop() }}</el-tag></div>
                 <div v-if="scoringMode !== 'trial'" class="answer-panel">
-                  <div class="answer-label">答案结果文件</div>
-                  <el-table v-if="getExtractedQuestionFileRows(currentStudent.student_no, String(topicIndex + 1), topic.question).length" :data="getExtractedQuestionFileRows(currentStudent.student_no, String(topicIndex + 1), topic.question)" size="small" border>
-                    <el-table-column prop="fileName" label="文件名" min-width="180" show-overflow-tooltip />
-                    <el-table-column prop="fileType" label="类型" width="100" />
-                    <el-table-column prop="subtype" label="识别情况" min-width="150" show-overflow-tooltip />
-                    <el-table-column prop="reason" label="答案文件说明" min-width="220" show-overflow-tooltip />
-                    <el-table-column label="状态" width="80"><template #default="{ row }"><el-tag size="small" :type="row.status === 'ABNORMAL' ? 'warning' : 'success'">{{ row.status === 'ABNORMAL' ? '异常' : '正常' }}</el-tag></template></el-table-column>
-                  </el-table>
-                  <div v-else-if="getQuestionTextRows(currentStudent.student_no, String(topicIndex + 1)).length" class="answer-text-box">
-                    <div v-for="(row, rowIndex) in getQuestionTextRows(currentStudent.student_no, String(topicIndex + 1))" :key="rowIndex" class="answer-text-line">
-                      <span class="answer-text-desc">{{ row.description }}</span>
-                      <span class="answer-text-content">{{ row.content }}<el-tag v-if="row.status === 'ABNORMAL'" size="small" type="warning" class="answer-abnormal-tag">异常</el-tag></span>
+                  <!-- 文件类答案与文本类答案分栏展示：有归属文件显示“答案结果文件”，
+                       文本作答（抽取字段 / 数据库卷逐题作答文本）显示“答案结果文本” -->
+                  <template v-if="getExtractedQuestionFileRows(currentStudent.student_no, String(topicIndex + 1), topic.question).length">
+                    <div class="answer-label">答案结果文件</div>
+                    <el-table :data="getExtractedQuestionFileRows(currentStudent.student_no, String(topicIndex + 1), topic.question)" size="small" border>
+                      <el-table-column prop="fileName" label="文件名" min-width="180" show-overflow-tooltip />
+                      <el-table-column prop="fileType" label="类型" width="100" />
+                      <el-table-column prop="subtype" label="识别情况" min-width="150" show-overflow-tooltip />
+                      <el-table-column prop="reason" label="答案文件说明" min-width="220" show-overflow-tooltip />
+                      <el-table-column label="状态" width="80"><template #default="{ row }"><el-tag size="small" :type="row.status === 'ABNORMAL' ? 'warning' : 'success'">{{ row.status === 'ABNORMAL' ? '异常' : '正常' }}</el-tag></template></el-table-column>
+                    </el-table>
+                  </template>
+                  <template v-else-if="getQuestionTextRows(currentStudent.student_no, String(topicIndex + 1)).length">
+                    <div class="answer-label">答案结果文本</div>
+                    <div class="answer-text-box">
+                      <div v-for="(row, rowIndex) in getQuestionTextRows(currentStudent.student_no, String(topicIndex + 1))" :key="rowIndex" class="answer-text-line">
+                        <span class="answer-text-desc">{{ row.description }}</span>
+                        <span class="answer-text-content">{{ row.content }}<el-tag v-if="row.status === 'ABNORMAL'" size="small" type="warning" class="answer-abnormal-tag">异常</el-tag></span>
+                      </div>
+                      <div v-if="textRowsSource(getQuestionTextRows(currentStudent.student_no, String(topicIndex + 1)))" class="answer-text-source">{{ textRowsSource(getQuestionTextRows(currentStudent.student_no, String(topicIndex + 1))) }}</div>
                     </div>
-                    <div v-if="textRowsSource(getQuestionTextRows(currentStudent.student_no, String(topicIndex + 1)))" class="answer-text-source">{{ textRowsSource(getQuestionTextRows(currentStudent.student_no, String(topicIndex + 1))) }}</div>
-                  </div>
-                  <el-empty v-else description="本题暂无答案结果文件" :image-size="44" />
+                  </template>
+                  <template v-else-if="getStudentAnswerForQuestion(currentStudent, String(topicIndex + 1))">
+                    <div class="answer-label">答案结果文本</div>
+                    <div class="answer-text-box">
+                      <div class="answer-text-line"><span class="answer-text-content answer-text-plain">{{ getStudentAnswerForQuestion(currentStudent, String(topicIndex + 1)) }}</span></div>
+                    </div>
+                  </template>
+                  <el-empty v-else description="本题暂无答案结果" :image-size="44" />
                 </div>
               </div>
 
@@ -292,22 +305,35 @@
                 <div v-if="subQuestion.display_steps?.length" class="steps"><div v-for="(step, stepIndex) in subQuestion.display_steps" :key="stepIndex"><span>（{{ stepIndex + 1 }}）</span>{{ getDisplayText(step) }}</div></div>
                 <div v-if="getStandaloneQuestionImages(subQuestion).length" class="question-images"><el-tag v-for="image in getStandaloneQuestionImages(subQuestion)" :key="image" size="small" type="info">参考图片：{{ image.split('/').pop() }}</el-tag></div>
                 <div v-if="scoringMode !== 'trial'" class="answer-panel">
-                  <div class="answer-label">答案结果文件</div>
-                  <el-table v-if="getExtractedQuestionFileRows(currentStudent.student_no, `${topicIndex + 1}.${subIndex + 1}`, subQuestion.question).length" :data="getExtractedQuestionFileRows(currentStudent.student_no, `${topicIndex + 1}.${subIndex + 1}`, subQuestion.question)" size="small" border>
-                    <el-table-column prop="fileName" label="文件名" min-width="180" show-overflow-tooltip />
-                    <el-table-column prop="fileType" label="类型" width="100" />
-                    <el-table-column prop="subtype" label="识别情况" min-width="150" show-overflow-tooltip />
-                    <el-table-column prop="reason" label="答案文件说明" min-width="220" show-overflow-tooltip />
-                    <el-table-column label="状态" width="80"><template #default="{ row }"><el-tag size="small" :type="row.status === 'ABNORMAL' ? 'warning' : 'success'">{{ row.status === 'ABNORMAL' ? '异常' : '正常' }}</el-tag></template></el-table-column>
-                  </el-table>
-                  <div v-else-if="getQuestionTextRows(currentStudent.student_no, `${topicIndex + 1}.${subIndex + 1}`).length" class="answer-text-box">
-                    <div v-for="(row, rowIndex) in getQuestionTextRows(currentStudent.student_no, `${topicIndex + 1}.${subIndex + 1}`)" :key="rowIndex" class="answer-text-line">
-                      <span class="answer-text-desc">{{ row.description }}</span>
-                      <span class="answer-text-content">{{ row.content }}<el-tag v-if="row.status === 'ABNORMAL'" size="small" type="warning" class="answer-abnormal-tag">异常</el-tag></span>
+                  <!-- 文件类答案与文本类答案分栏展示：有归属文件显示“答案结果文件”，
+                       文本作答（抽取字段 / 数据库卷逐题作答文本）显示“答案结果文本” -->
+                  <template v-if="getExtractedQuestionFileRows(currentStudent.student_no, `${topicIndex + 1}.${subIndex + 1}`, subQuestion.question).length">
+                    <div class="answer-label">答案结果文件</div>
+                    <el-table :data="getExtractedQuestionFileRows(currentStudent.student_no, `${topicIndex + 1}.${subIndex + 1}`, subQuestion.question)" size="small" border>
+                      <el-table-column prop="fileName" label="文件名" min-width="180" show-overflow-tooltip />
+                      <el-table-column prop="fileType" label="类型" width="100" />
+                      <el-table-column prop="subtype" label="识别情况" min-width="150" show-overflow-tooltip />
+                      <el-table-column prop="reason" label="答案文件说明" min-width="220" show-overflow-tooltip />
+                      <el-table-column label="状态" width="80"><template #default="{ row }"><el-tag size="small" :type="row.status === 'ABNORMAL' ? 'warning' : 'success'">{{ row.status === 'ABNORMAL' ? '异常' : '正常' }}</el-tag></template></el-table-column>
+                    </el-table>
+                  </template>
+                  <template v-else-if="getQuestionTextRows(currentStudent.student_no, `${topicIndex + 1}.${subIndex + 1}`).length">
+                    <div class="answer-label">答案结果文本</div>
+                    <div class="answer-text-box">
+                      <div v-for="(row, rowIndex) in getQuestionTextRows(currentStudent.student_no, `${topicIndex + 1}.${subIndex + 1}`)" :key="rowIndex" class="answer-text-line">
+                        <span class="answer-text-desc">{{ row.description }}</span>
+                        <span class="answer-text-content">{{ row.content }}<el-tag v-if="row.status === 'ABNORMAL'" size="small" type="warning" class="answer-abnormal-tag">异常</el-tag></span>
+                      </div>
+                      <div v-if="textRowsSource(getQuestionTextRows(currentStudent.student_no, `${topicIndex + 1}.${subIndex + 1}`))" class="answer-text-source">{{ textRowsSource(getQuestionTextRows(currentStudent.student_no, `${topicIndex + 1}.${subIndex + 1}`)) }}</div>
                     </div>
-                    <div v-if="textRowsSource(getQuestionTextRows(currentStudent.student_no, `${topicIndex + 1}.${subIndex + 1}`))" class="answer-text-source">{{ textRowsSource(getQuestionTextRows(currentStudent.student_no, `${topicIndex + 1}.${subIndex + 1}`)) }}</div>
-                  </div>
-                  <el-empty v-else description="本题暂无答案结果文件" :image-size="44" />
+                  </template>
+                  <template v-else-if="getStudentAnswerForQuestion(currentStudent, `${topicIndex + 1}.${subIndex + 1}`)">
+                    <div class="answer-label">答案结果文本</div>
+                    <div class="answer-text-box">
+                      <div class="answer-text-line"><span class="answer-text-content answer-text-plain">{{ getStudentAnswerForQuestion(currentStudent, `${topicIndex + 1}.${subIndex + 1}`) }}</span></div>
+                    </div>
+                  </template>
+                  <el-empty v-else description="本题暂无答案结果" :image-size="44" />
                 </div>
                 <!-- 查看模式：试阅与评阅结果分别成行展示，互不覆盖 -->
                 <template v-if="!scoringMode">
@@ -890,7 +916,7 @@
               </div>
               <div v-if="!getSummaryDetailFileRows(item).length && !getSummaryDetailTextRows(item).length" class="paper-summary-detail-block">
                 <span>答题结果</span>
-                <p>暂无</p>
+                <p class="answer-text-plain">{{ item.answerText || '暂无' }}</p>
               </div>
               <div class="paper-summary-detail-block">
                 <span>评分</span>
@@ -1086,6 +1112,7 @@ import {
   buildImageResolver,
   calculateTotalScore,
   ensureImageBlob,
+  answerTextWithImagePaths,
   extractEmbeddedImagePaths,
   findLocalImage,
   getLocalPackage,
@@ -1404,8 +1431,18 @@ const filteredStudents = computed(() => {
   const students = localPackage.value?.students || [];
   const keyword = searchKeyword.value.trim().toLowerCase();
   if (!keyword) return students;
-  return students.filter((student) => student.search_text.includes(keyword));
+  // 搜索文本按需生成并缓存（WeakMap 不参与响应式）：整包 851 名考生
+  // 预生成 JSON 字符串会额外占用约 170MB 内存
+  return students.filter((student) => studentSearchText(student).includes(keyword));
 });
+const studentSearchTextCache = new WeakMap<object, string>();
+const studentSearchText = (student: LocalStudentAnswer) => {
+  const cached = studentSearchTextCache.get(student);
+  if (cached !== undefined) return cached;
+  const text = `${String(student.student_no || '').trim().toLowerCase()}\n${JSON.stringify(student.answer_json || {}).toLowerCase()}`;
+  studentSearchTextCache.set(student, text);
+  return text;
+};
 const packageStudentNos = computed(() => (localPackage.value?.students || []).map((student) => student.student_no));
 const validSelectedPaperStudentNos = computed(() => {
   const available = new Set(packageStudentNos.value);
@@ -2060,7 +2097,10 @@ const initializePackagePage = async () => {
     return;
   }
   await Promise.all([loadLocalPackage({ refreshRemote: true }), loadLatestStandard(), loadGradingStandardVersions(), loadGradingTemplates()]);
-  await Promise.all([loadGradingRecords(), loadCandidateAssignmentResults()]);
+  // 归属结果改为按需加载：当前评阅考生的归属由 currentStudent 侦听器拉取，
+  // 批量评阅发起时（saveAndStartBatchGrading）再整包加载，进入页面不再
+  // 一次性拉取 851 名考生的归属 JSON（约 6.6MB，进入闪退的主因之一）。
+  await loadGradingRecords();
   restorePageContext();
 };
 
@@ -2099,7 +2139,10 @@ const loadLocalPackage = async (options: { refreshRemote?: boolean } = {}) => {
         const response = await getLocalPackageRegistration(
           String(route.params.subjectId),
           String(route.params.examId),
-          packageId.value
+          packageId.value,
+          // 考生名册只取学号（大包 parsed_students 约 12MB，整包下发是
+          // 进入页面闪退的主因），当前考生的完整解析树按需单独拉取
+          { studentsMeta: true }
         );
         const remote = response.data;
         const remoteStudents = Array.isArray(remote?.parsed_students) ? remote.parsed_students : [];
@@ -2144,7 +2187,6 @@ const loadLocalPackage = async (options: { refreshRemote?: boolean } = {}) => {
                 answer_id: cachedStudent?.answer_id || `${remote.package_id || packageId.value}_${index}`,
                 student_no: studentNo,
                 answer_json: entry,
-                search_text: JSON.stringify(entry).toLowerCase(),
                 total_score: calculateTotalScore(entry)
               };
             })
@@ -2192,7 +2234,13 @@ const loadLocalPackage = async (options: { refreshRemote?: boolean } = {}) => {
             server_package: remote,
             matched_history: true
           };
-          await saveLocalPackage(found);
+          // 本地缓存瘦身：考生作答树（answer_json）与搜索文本不写入缓存——
+          // 851 名考生整包结构化克隆写入 IndexedDB 会造成渲染进程内存峰值
+          // 过高（进入页面闪退的主因之一）；下次进入由远端按需重新拉取。
+          await saveLocalPackage({
+            ...found,
+            students: (found.students || []).map(({ answer_json, search_text, ...rest }) => rest as LocalStudentAnswer)
+          });
         }
       } catch (remoteError) {
         console.error('从后端恢复本地试卷包失败', remoteError);
@@ -2212,6 +2260,89 @@ const loadLocalPackage = async (options: { refreshRemote?: boolean } = {}) => {
   }
 };
 
+// 单个考生按需加载：整包 851 名考生的归属 JSON 约 6.6MB，进入页面就全量
+// 拉取是浏览器内存峰值过大的主因之一，改为“当前评阅到谁就取谁”。
+const singleAssignmentInFlight = new Set<string>();
+const ensureAssignmentForStudent = async (studentNo: string) => {
+  const key = String(studentNo || '').trim();
+  const localId = localPackage.value?.local_package_id || String(route.params.packageId || '').replace(/^local_/, '');
+  if (!key || !localId || !/^\d+$/.test(String(localId))) return;
+  if (candidateAssignmentMap.value[key] || singleAssignmentInFlight.has(key)) return;
+  singleAssignmentInFlight.add(key);
+  try {
+    const response = await getCandidateAssignments(
+      String(route.params.subjectId),
+      String(route.params.examId),
+      String(localId),
+      key
+    );
+    if (![0, 200].includes(response?.code)) return;
+    const record = (response.data?.assignments || [])[0];
+    if (record) candidateAssignmentMap.value = { ...candidateAssignmentMap.value, [key]: record };
+  } catch (error) {
+    console.warn('按考生读取答案抽取结果失败', error);
+  } finally {
+    singleAssignmentInFlight.delete(key);
+  }
+};
+// 评阅翻页/搜索定位切换考生时，按需拉取该考生的归属结果（文件/抽取文本）
+// 当前考生的完整解析树按需加载：考生名册只含学号，评阅到谁就取谁的
+// 作答树（数据库卷等按文档作答科目的文本答案从这里展示/评分）
+const parsedDataLoadedStudents = new Set<string>();
+const parsedDataInFlight = new Set<string>();
+const ensureParsedDataForStudent = async (studentNo: string) => {
+  const key = String(studentNo || '').trim();
+  if (!key || !localPackage.value || resultsView.value) return;
+  const target = (localPackage.value.students || []).find((student) => String(student.student_no || '').trim() === key);
+  if (!target) return;
+  if (Array.isArray((target.answer_json as any)?.result) || parsedDataLoadedStudents.has(key) || parsedDataInFlight.has(key)) return;
+  parsedDataInFlight.add(key);
+  try {
+    const response = await getLocalPackageRegistration(
+      String(route.params.subjectId),
+      String(route.params.examId),
+      packageId.value,
+      { studentNo: key }
+    );
+    // 旧版后端不支持 student_no 参数时会返回整包名单：必须按学号精确
+    // 匹配出本题考生的解析树，避免把别人的作答树错挂到当前考生上
+    const entry = (response.data?.parsed_students || []).find((item: any) => (
+      String(item?.id || item?.studentId || item?.student_no || '').trim() === key
+    )) || null;
+    // 该考生的答卷插图条目并入包图片清单（按需模式下后端不再整包下发图片清单）
+    const manifest = Array.isArray(response.data?.parsed_image_manifest) ? response.data.parsed_image_manifest : [];
+    if (manifest.length && localPackage.value) {
+      const known = new Set((localPackage.value.images || []).map((image) => String(image.relativePath || '').toLowerCase()));
+      const additions = manifest.map((image: any) => {
+        const relativePath = String(image.relative_path || image.name || '').replace(/^image\/?media\//i, 'media/');
+        const filePath = String(image.storage_path || relativePath).replace(/\\/g, '/');
+        return {
+          name: String(image.name || relativePath.split('/').pop() || 'image'),
+          relativePath,
+          type: String(image.type || `image/${image.file_type || 'png'}`),
+          size: Number(image.file_size || image.size || 0),
+          blob: new Blob([], { type: String(image.type || `image/${image.file_type || 'png'}`) }),
+          url: `${apiPrefix}/teacher-scoring/subjects/${route.params.subjectId}/exams/${route.params.examId}/local-packages/${localPackage.value!.local_package_id}/files?path=${encodeURIComponent(filePath)}`
+        };
+      }).filter((image: any) => !known.has(image.relativePath.toLowerCase()));
+      if (additions.length) localPackage.value.images = [...(localPackage.value.images || []), ...additions];
+    }
+    if (entry) {
+      target.answer_json = entry;
+      parsedDataLoadedStudents.add(key);
+    }
+  } catch (error) {
+    console.warn('按考生读取解析数据失败', error);
+  } finally {
+    parsedDataInFlight.delete(key);
+  }
+};
+watch(() => String(currentStudent.value?.student_no || '').trim(), (studentNo) => {
+  if (studentNo && !resultsView.value) {
+    void ensureAssignmentForStudent(studentNo);
+    void ensureParsedDataForStudent(studentNo);
+  }
+}, { immediate: true });
 const loadCandidateAssignmentResults = async () => {
   const localId = localPackage.value?.local_package_id || String(route.params.packageId || '').replace(/^local_/, '');
   if (!localId || !/^\d+$/.test(String(localId))) return;
@@ -4469,8 +4600,11 @@ const getQuestionMaxScoreFallback = (student: LocalStudentAnswer, questionNo: st
   return numericScore(record?.max_score) ?? getQuestionMaxScore(student, questionNo) ?? 0;
 };
 
+// 展示用考生作答文本：直接基于原始 node.answer 转成“图片路径（标注）”形式，
+// 与考生评阅详情页一致；不能先经 getQuestionAnswerText 剥离 ----图片路径----。
 const getStudentAnswerForQuestion = (student: LocalStudentAnswer, questionNo: string) => {
-  return getQuestionAnswerText(getQuestionNode(student, questionNo)).trim();
+  const node = getQuestionNode(student, questionNo);
+  return answerTextWithImagePaths(node?.answer).trim();
 };
 
 const getLatestTrialRecordsForQuestion = (questionNo: string) => (localPackage.value?.students || [])
@@ -4863,6 +4997,12 @@ const handleKeydown = (event: KeyboardEvent) => {
 .answer-text-source {
   color: #8b97a8;
   font-size: 12px;
+}
+
+/* 数据库卷等逐题作答文本走 RichImageContent（含图片占位符解析），这里兜底纯文本样式 */
+.answer-text-plain {
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
 }
 
 .answer-abnormal-tag {
