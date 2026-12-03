@@ -437,8 +437,15 @@ export const extractEmbeddedImagePaths = (value?: string) => {
     .filter(Boolean);
 };
 
+const IMAGE_ROLE_ANNOTATION_REGEXP = /[（(]\s*(?:题目配图|考生截图)\s*[）)]/g;
+
 export const stripEmbeddedImageMarkers = (value?: string) => {
-  return String(value || '').replace(createEmbeddedImageMarkerRegExp(), '').trim();
+  return String(value || '')
+    .replace(createEmbeddedImageMarkerRegExp(), '')
+    .replace(IMAGE_ROLE_ANNOTATION_REGEXP, '')
+    .replace(/[ \t]+\n/g, '\n')
+    .replace(/\n{3,}/g, '\n\n')
+    .trim();
 };
 
 export type EmbeddedImageContentPart =
@@ -464,30 +471,44 @@ export const parseEmbeddedImageContent = (value?: string): EmbeddedImageContentP
   return parts;
 };
 
+const QUESTION_IMAGE_ANNOTATION_REGEXP = /^[（(]\s*题目配图\s*[）)]/;
+const IMAGE_ANNOTATION_PREFIX_REGEXP = /^[（(][^）)]*[）)]/;
+
 /**
  * 纯文本展示用：把作答文本里的图片标记替换为“图片路径（标注）”。
- * 标记后的原文标注（如“（考生截图）”“（题目配图）”）紧跟路径保留，
- * 既去掉 ---- 分隔符又让教师能看到图片路径与类型。
+ * 只保留考生作答截图与文字，自动过滤标记为（题目配图）或 blank_paper 的题干原图，
+ * 避免试卷配图混入「答案结果文本」。
  */
 export const answerTextWithImagePaths = (value?: string) => {
   const parts = parseEmbeddedImageContent(value);
   if (!parts.length) return stripEmbeddedImageMarkers(value);
-  // 图片标记渲染为“路径（标注）”：标注（考生截图/题目配图）紧跟路径同一行
   const rendered: string[] = [];
+  let lastImageSkipped = false;
   parts.forEach((part, index) => {
     if (part.type === 'image') {
-      rendered.push(part.path);
+      const nextPart = parts[index + 1];
+      const isQuestionImage = part.path.toLowerCase().includes('media/blank_paper/')
+        || (nextPart?.type === 'text' && QUESTION_IMAGE_ANNOTATION_REGEXP.test(nextPart.text));
+      lastImageSkipped = isQuestionImage;
+      if (!isQuestionImage) {
+        rendered.push(part.path);
+      }
       return;
     }
     const text = part.text;
-    const annotation = text.match(/^（[^）]*）/);
+    const annotation = text.match(IMAGE_ANNOTATION_PREFIX_REGEXP);
     if (index > 0 && parts[index - 1].type === 'image' && annotation) {
-      rendered[rendered.length - 1] += annotation[0];
-      const rest = text.slice(annotation[0].length).trim();
+      if (!lastImageSkipped) {
+        rendered[rendered.length - 1] += annotation[0];
+      }
+      const rest = text.slice(annotation[0].length).replace(IMAGE_ROLE_ANNOTATION_REGEXP, '').trim();
       if (rest) rendered.push(rest);
+      lastImageSkipped = false;
       return;
     }
-    rendered.push(text);
+    lastImageSkipped = false;
+    const cleaned = text.replace(IMAGE_ROLE_ANNOTATION_REGEXP, '').trim();
+    if (cleaned) rendered.push(cleaned);
   });
   return rendered.join('\n').replace(/\n{3,}/g, '\n\n').trim();
 };

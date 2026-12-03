@@ -118,6 +118,7 @@ import * as XLSX from 'xlsx'
 
 defineEmits<{ back: [] }>()
 import { fetchScoringContextNames } from '@/utils/scoring-context'
+import { stripEmbeddedImageMarkers } from '@/utils/local-scoring-package'
 
 const props = defineProps<{
   rows: Array<Record<string, any>>
@@ -165,6 +166,7 @@ const questionRows = computed(() => {
     const comments = [...new Set(group.map((row) => extractComment(row.result, 0, String(row.question_no || row.question_label || '')) || row.error || '').filter(Boolean))]
     return {
       ...group[0],
+      answer_text: group.map((row) => String(row.answer_text || '').trim()).find(Boolean) || '',
       result: {
         score: scores.length ? Number(scores.reduce((sum, score) => sum + score, 0).toFixed(2)) : null,
         comment: comments.join('\n'),
@@ -213,12 +215,12 @@ const standardSections = computed(() => {
   const reference = body.slice(0, criteriaMatch.index).replace(/^参考答案[:：]\s*/, '').trim()
   return { reference, criteria: criteriaMatch[1].trim() }
 })
-const currentAnswerText = computed(() => String(currentQuestion.value?.answer_text || '').trim())
+const currentAnswerText = computed(() => stripEmbeddedImageMarkers(currentQuestion.value?.answer_text))
 // 文本作答内容行：考生号__题号 与分组键一致
 const currentTextAnswerRows = computed(() => {
   const current = currentQuestion.value
   if (!current) return []
-  const key = `${String(current.student_no || '')}__${String(current.question_no || current.question_label || '')}`
+  const key = `${String(current.student_no || '').trim()}__${String(current.question_no || current.question_label || '').trim()}`
   return props.textAnswerRows?.[key] || []
 })
 // 文本作答直接放文本内容：每行答案用"；"隔开（与导出 JSON 口径一致）
@@ -353,6 +355,40 @@ const getExportQuestionParts = (row: Record<string, any>) => {
   return { questionText, standard }
 }
 
+// 考生答案（导出 Excel 与导出试阅报告共用）：
+// 1. 文本卷优先取归属抽取的字段内容（分号隔开）；
+// 2. 否则取本行作答文本 answer_text；
+// 3. 若无作答文本且非文本卷，回退列出考生的结果文件名，或从题文「作答：…」段兜底提取。
+const getAnswerForRow = (row: Record<string, any>) => {
+  const studentNo = String(row.student_no || '').trim()
+  const questionNo = String(row.question_no || row.question_label || '').trim()
+  const key = `${studentNo}__${questionNo}`
+  const textRows = props.textAnswerRows?.[key] || []
+  if (textRows.length) return textRows.map(({ content }) => content).join('；')
+  const text = stripEmbeddedImageMarkers(row.answer_text)
+  if (text) return text
+  if (!hasAnyTextAnswerRows.value) {
+    // 文件作答卷（如 33A）：没有文本答案时列出考生的结果文件名
+    const value = row.answer_file_names || row.answer_files || row.answer_result_files
+    const values = Array.isArray(value) ? value : (value && typeof value === 'object' ? Object.values(value) : [])
+    const fileNames = [...new Set(values.map((item: any) => {
+      if (typeof item === 'string') return item.trim()
+      return String(item?.fileName || item?.file_name || item?.name || item?.relative_path || item?.path || '').trim()
+    }).filter(Boolean))]
+    if (fileNames.length) return fileNames.join('；')
+    // 兜底：部分单题请求未单独保留 answer_text，但拼装题文中带有「作答：…」段
+    const rawQuestionText = String(row.question_text || '').trim()
+    const marker = rawQuestionText.search(/\n\n【(?:试阅采用的评阅标准|本题评阅标准)】\n?/)
+    const stemPart = marker >= 0 ? rawQuestionText.slice(0, marker).trim() : rawQuestionText
+    const answerMatch = stemPart.match(/\n作答[:：]([\s\S]*)$/)
+    if (answerMatch) {
+      const fallbackAnswer = stripEmbeddedImageMarkers(answerMatch[1])
+      if (fallbackAnswer) return fallbackAnswer
+    }
+  }
+  return ''
+}
+
 function exportExcel() {
   // 题干：从拼装题文（含评阅标准块与“作答：…”段）里剥出题干本身
   const stemForRow = (row: Record<string, any>) => {
@@ -361,30 +397,17 @@ function exportExcel() {
     const stem = marker >= 0 ? text.slice(0, marker).trim() : text
     return stem.split(/\n作答[:：]/)[0].trim()
   }
-  // 考生答案：文本卷取归属抽取的字段内容（分号隔开），其余取作答文本
-  const answerForRow = (row: Record<string, any>) => {
-    const key = `${String(row.student_no || '')}__${String(row.question_no || row.question_label || '')}`
-    const textRows = props.textAnswerRows?.[key] || []
-    if (textRows.length) return textRows.map(({ content }) => content).join('；')
-    const text = String(row.answer_text || '').trim()
-    if (text) return text
-    // 文件作答卷（如 33A）：没有文本答案时列出考生的结果文件名
-    const value = row.answer_file_names || row.answer_files || row.answer_result_files
-    const values = Array.isArray(value) ? value : (value && typeof value === 'object' ? Object.values(value) : [])
-    const fileNames = [...new Set(values.map((item: any) => {
-      if (typeof item === 'string') return item.trim()
-      return String(item?.fileName || item?.file_name || item?.name || item?.relative_path || item?.path || '').trim()
-    }).filter(Boolean))]
-    return fileNames.join('；')
-  }
-  const data = questionRows.value.map((row) => ({
-    考生号: row.student_no || '',
-    题号: row.question_no || '',
-    题干: stemForRow(row),
-    考生答案: answerForRow(row),
-    得分: extractScore(row.result) ?? '',
-    评语: extractComment(row.result) || row.grading_desc || row.grading_record?.grading_desc || row.error || ''
-  }))
+  const data = questionRows.value.map((row) => {
+    const questionNo = String(row.question_no || row.question_label || '').trim()
+    return {
+      考生号: row.student_no || '',
+      题号: row.question_no || '',
+      题干: stemForRow(row),
+      考生答案: getAnswerForRow(row),
+      得分: extractScore(row.result) ?? '',
+      评语: extractComment(row.result, 0, questionNo) || row.grading_desc || row.grading_record?.grading_desc || row.error || ''
+    }
+  })
   const workbook = XLSX.utils.book_new()
   XLSX.utils.book_append_sheet(workbook, XLSX.utils.json_to_sheet(data), '试阅结果')
   XLSX.writeFile(workbook, `${exportBaseName.value || contextSuffix.value || '临时试阅评分结果'}（试阅）.xlsx`)
@@ -476,14 +499,16 @@ async function exportReport() {
   const reportRows = questionRows.value.map((row) => {
     const parts = getExportQuestionParts(row)
     const score = extractScore(row.result)
+    const questionNo = String(row.question_no || row.question_label || '').trim()
     return {
       studentNo: String(row.student_no || '').trim() || '未标识考生',
-      questionNo: String(row.question_no || row.question_label || '').trim(),
+      questionNo,
       questionText: parts.questionText || '暂无题目内容',
       standard: parts.standard || String(row.standard || row.grading_criteria || '').trim() || '暂无评阅标准',
       score,
       maxScore: row.max_score,
-      comment: extractComment(row.result) || String(row.grading_desc || row.grading_record?.grading_desc || row.error || '').trim() || '暂无评语'
+      comment: extractComment(row.result, 0, questionNo) || String(row.grading_desc || row.grading_record?.grading_desc || row.error || '').trim() || '暂无评语',
+      answer: getAnswerForRow(row) || '无'
     }
   })
 
@@ -543,7 +568,8 @@ async function exportReport() {
         children.push(reportLabeledParagraph('考号', row.studentNo, { after: 60 }))
         children.push(reportFieldTable([
           ['得分', row.score === null ? '未返回' : `${row.score}${row.maxScore == null ? '' : ` / ${row.maxScore}`}`],
-          ['评语', row.comment]
+          ['评语', row.comment],
+          ['考生答案', row.answer]
         ]))
         children.push(new Paragraph({ spacing: { after: 120 }, children: [new TextRun({ text: '', size: 2 })] }))
       })

@@ -242,7 +242,7 @@
                       <el-table-column label="状态" width="80"><template #default="{ row }"><el-tag size="small" :type="row.status === 'ABNORMAL' ? 'warning' : 'success'">{{ row.status === 'ABNORMAL' ? '异常' : '正常' }}</el-tag></template></el-table-column>
                     </el-table>
                   </template>
-                  <template v-else-if="getQuestionTextRows(currentStudent.student_no, String(topicIndex + 1)).length">
+                  <template v-if="getQuestionTextRows(currentStudent.student_no, String(topicIndex + 1)).length">
                     <div class="answer-label">答案结果文本</div>
                     <div class="answer-text-box">
                       <div v-for="(row, rowIndex) in getQuestionTextRows(currentStudent.student_no, String(topicIndex + 1))" :key="rowIndex" class="answer-text-line">
@@ -258,7 +258,11 @@
                       <div class="answer-text-line"><span class="answer-text-content answer-text-plain">{{ getStudentAnswerForQuestion(currentStudent, String(topicIndex + 1)) }}</span></div>
                     </div>
                   </template>
-                  <el-empty v-else description="本题暂无答案结果" :image-size="44" />
+                  <el-empty
+                    v-if="!getExtractedQuestionFileRows(currentStudent.student_no, String(topicIndex + 1), topic.question).length && !getQuestionTextRows(currentStudent.student_no, String(topicIndex + 1)).length && !getStudentAnswerForQuestion(currentStudent, String(topicIndex + 1))"
+                    description="本题暂无答案结果"
+                    :image-size="44"
+                  />
                 </div>
               </div>
 
@@ -317,7 +321,7 @@
                       <el-table-column label="状态" width="80"><template #default="{ row }"><el-tag size="small" :type="row.status === 'ABNORMAL' ? 'warning' : 'success'">{{ row.status === 'ABNORMAL' ? '异常' : '正常' }}</el-tag></template></el-table-column>
                     </el-table>
                   </template>
-                  <template v-else-if="getQuestionTextRows(currentStudent.student_no, `${topicIndex + 1}.${subIndex + 1}`).length">
+                  <template v-if="getQuestionTextRows(currentStudent.student_no, `${topicIndex + 1}.${subIndex + 1}`).length">
                     <div class="answer-label">答案结果文本</div>
                     <div class="answer-text-box">
                       <div v-for="(row, rowIndex) in getQuestionTextRows(currentStudent.student_no, `${topicIndex + 1}.${subIndex + 1}`)" :key="rowIndex" class="answer-text-line">
@@ -333,7 +337,11 @@
                       <div class="answer-text-line"><span class="answer-text-content answer-text-plain">{{ getStudentAnswerForQuestion(currentStudent, `${topicIndex + 1}.${subIndex + 1}`) }}</span></div>
                     </div>
                   </template>
-                  <el-empty v-else description="本题暂无答案结果" :image-size="44" />
+                  <el-empty
+                    v-if="!getExtractedQuestionFileRows(currentStudent.student_no, `${topicIndex + 1}.${subIndex + 1}`, subQuestion.question).length && !getQuestionTextRows(currentStudent.student_no, `${topicIndex + 1}.${subIndex + 1}`).length && !getStudentAnswerForQuestion(currentStudent, `${topicIndex + 1}.${subIndex + 1}`)"
+                    description="本题暂无答案结果"
+                    :image-size="44"
+                  />
                 </div>
                 <!-- 查看模式：试阅与评阅结果分别成行展示，互不覆盖 -->
                 <template v-if="!scoringMode">
@@ -2985,6 +2993,20 @@ watch([scoringMode, resultsView], ([mode, view]) => {
   // 临时试阅结果只属于试阅流程。切换到正式评阅或正式结果页时必须清掉，
   // 避免旧结果组件继续覆盖正式评阅入口。
   if (mode === 'formal' || view === 'formal') temporaryTrialResults.value = null;
+});
+// 多考生临时试阅完成后，按需补齐结果中全部考生的归属数据，
+// 保证试阅结果页翻看第 2..N 位考生时文本作答内容（trialTextAnswerRows）完整展示。
+watch(temporaryTrialResults, async (rows) => {
+  if (!Array.isArray(rows) || !rows.length) return;
+  const studentNos = Array.from(new Set(
+    rows.map((row) => String(row?.student_no || '').trim()).filter(Boolean)
+  ));
+  const CHUNK_SIZE = 6;
+  for (let offset = 0; offset < studentNos.length; offset += CHUNK_SIZE) {
+    await Promise.all(
+      studentNos.slice(offset, offset + CHUNK_SIZE).map((studentNo) => ensureAssignmentForStudent(studentNo))
+    );
+  }
 });
 const trialProgress = ref({ completed: 0, total: 0, studentTotal: 0, percentage: 0, stage: '正在准备评分页面...' });
 let gradingEmbedHandler: ((event: MessageEvent) => void) | null = null;

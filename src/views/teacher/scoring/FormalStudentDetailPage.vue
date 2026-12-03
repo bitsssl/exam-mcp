@@ -85,7 +85,7 @@
                         </el-table-column>
                       </el-table>
                     </template>
-                    <template v-else-if="questionTextRows(topicIndex, -1).length || getTopicAnswerText(topic)">
+                    <template v-if="questionTextRows(topicIndex, -1).length || getTopicAnswerText(topic)">
                       <div class="answer-label">答案结果文本</div>
                       <div v-if="questionTextRows(topicIndex, -1).length" class="answer-text-box">
                         <div v-for="(row, rowIndex) in questionTextRows(topicIndex, -1)" :key="rowIndex" class="answer-text-line">
@@ -98,7 +98,11 @@
                         <div class="answer-text-line"><span class="answer-text-content answer-text-plain">{{ getTopicAnswerText(topic) }}</span></div>
                       </div>
                     </template>
-                    <el-empty v-else description="本题暂无答案结果" :image-size="44" />
+                    <el-empty
+                      v-if="!answerFileRows(topicIndex, -1, topic).length && !questionTextRows(topicIndex, -1).length && !getTopicAnswerText(topic)"
+                      description="本题暂无答案结果"
+                      :image-size="44"
+                    />
                   </div>
                   <div v-if="topicGrades[topicIndex]" class="sub-score-summary">
                     <div class="score-line">评阅：{{ questionScoreText(topicGrades[topicIndex]) }}</div>
@@ -146,7 +150,7 @@
                           </el-table-column>
                         </el-table>
                       </template>
-                      <template v-else-if="questionTextRows(topicIndex, subIndex).length || getTopicAnswerText(subQuestion)">
+                      <template v-if="questionTextRows(topicIndex, subIndex).length || getTopicAnswerText(subQuestion)">
                         <div class="answer-label">答案结果文本</div>
                         <div v-if="questionTextRows(topicIndex, subIndex).length" class="answer-text-box">
                           <div v-for="(row, rowIndex) in questionTextRows(topicIndex, subIndex)" :key="rowIndex" class="answer-text-line">
@@ -159,7 +163,11 @@
                           <div class="answer-text-line"><span class="answer-text-content answer-text-plain">{{ getTopicAnswerText(subQuestion) }}</span></div>
                         </div>
                       </template>
-                      <el-empty v-else description="本题暂无答案结果" :image-size="44" />
+                      <el-empty
+                        v-if="!answerFileRows(topicIndex, subIndex, subQuestion).length && !questionTextRows(topicIndex, subIndex).length && !getTopicAnswerText(subQuestion)"
+                        description="本题暂无答案结果"
+                        :image-size="44"
+                      />
                     </div>
                     <div
                       v-if="subGrades.get(`${topicIndex}.${subIndex}`)"
