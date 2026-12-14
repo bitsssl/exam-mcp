@@ -723,10 +723,14 @@ export async function updateGradingStandard(
 
 export async function getGradingStandardVersions(
   subjectId: number | string,
-  examId: number | string
+  examId: number | string,
+  options: { summary?: boolean } = {}
 ) {
+  // summary=1：列表摘要模式（后端剥离题干/参考答案/评分细则与结构快照），
+  // 详情/编辑场景不传 summary，返回全量字段
   const response = await api.get(
-    `${apiPrefix}/teacher-scoring/subjects/${subjectId}/exams/${examId}/grading-standards/versions`
+    `${apiPrefix}/teacher-scoring/subjects/${subjectId}/exams/${examId}/grading-standards/versions`,
+    { params: options.summary ? { summary: 1 } : undefined }
   );
   return response.data;
 }

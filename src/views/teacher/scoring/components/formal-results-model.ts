@@ -11,7 +11,7 @@
  * 考生会永远显示“已评 x/N”，柱状图也永远没有数据）。
  */
 import { buildBlankPaperQuestions } from '@/utils/blank-paper-display'
-import { getQuestionList } from '@/utils/local-scoring-package'
+import { getQuestionList } from '@/utils/scoring-package'
 import { getAssignmentQuestionFiles } from '@/utils/assignment-files'
 import type { LocalGradingRecordItem, StudentAnswerJson } from '@/api/teacher-scoring'
 

@@ -1,5 +1,5 @@
 import type { LocalGradingRecordItem } from '@/api/teacher-scoring';
-import { calculateTotalScore, getQuestionList, type LocalPackageData, type LocalStudentAnswer } from '@/utils/local-scoring-package';
+import { calculateTotalScore, getQuestionList, type LocalPackageData, type LocalStudentAnswer } from '@/utils/scoring-package';
 
 export type ScoreCompareResultType = 'trial' | 'formal';
 
