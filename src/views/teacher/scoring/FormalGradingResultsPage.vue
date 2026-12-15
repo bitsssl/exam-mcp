@@ -160,7 +160,7 @@
     getAssignmentQuestionFiles,
     orderAssignmentFields
   } from '@/utils/assignment-files'
-  import { answerTextWithImagePaths } from '@/utils/scoring-package'
+  import { extractEmbeddedImagePaths, stripEmbeddedImageMarkers } from '@/utils/scoring-package'
   import { findStandardPaperStructure, loadLatestStandardStructure } from '@/utils/paper-structure'
   import MetricStatCard from '@/components/MetricStatCard.vue'
   import ScoreDistributionChart from './components/ScoreDistributionChart.vue'
@@ -267,6 +267,11 @@
   const standardVersions = ref<ExamGradingStandard[]>([])
   // 版本列表未返回结构快照字段时的兜底：最新标准的快照
   const latestStructureFallback = ref<Record<string, any> | null>(null)
+  // 每个考生的答卷解析结构（student.answer_json）：导出 JSON 按考生重建
+  // 题目树，images 等答案归属才不会串到其他考生名下
+  const answerJsonByStudent = ref<Record<string, any>>({})
+  // 题目树的结构来源（标准快照/空白卷），供按考生重建时共用
+  const topicStructureSource = ref<Record<string, any> | null>(null)
   let refreshTimer: number | null = null
 
   const paperMaxScore = computed(() =>
@@ -301,7 +306,7 @@
           .map(({ field, value }) => `${field}：${value}`)
           .join(' || ')
         if (fieldsText) return fieldsText
-        const answerText = answerTextWithImagePaths(entry.answerText)
+        const answerText = stripEmbeddedImageMarkers(entry.answerText)
         if (answerText) return answerText
       }
       const questionContents = (assignment as any)?.assignment_json?.student?.questionContents
@@ -321,7 +326,16 @@
   ) =>
     answerFilesTextFor(studentNo, questionNo, questionText) ||
     extractedAnswerTextFor(studentNo, questionNo) ||
-    answerTextWithImagePaths(fallbackAnswerText)
+    stripEmbeddedImageMarkers(fallbackAnswerText)
+  // images 口径：考生答卷解析出的截图 + 评分记录作答文本里内嵌的截图（去重）；
+  // answer 只保留文本内容（截图标记已剥离），截图不再在 answer 里重复出现
+  const answerExportImages = (baseImages: unknown, rawRecordAnswerText?: string) => {
+    const merged = [
+      ...(Array.isArray(baseImages) ? baseImages : []),
+      ...extractEmbeddedImagePaths(rawRecordAnswerText)
+    ]
+    return [...new Set(merged.map((image) => String(image || '').trim()))].filter(Boolean)
+  }
   const summaryRows = computed<SummaryRow[]>(() =>
     students.value.map((student) => {
       const studentRecords = recordsByStudent.value.get(student.student_no) || []
@@ -451,13 +465,20 @@
       maxScoreMap.value = buildStandardMaxScoreMap(standardVersions.value, effectiveStandardId)
       // 试卷结构优先用阅卷标准快照（含教师新增/修正的题目），版本列表没有
       // 快照字段时用 latest 兜底，旧标准回退空白卷；完成度按「小题记录 + 大题整题记录」口径判断
-      topics.value = buildFormalTopics(
-        response.data?.students?.[0]?.answer_json,
+      const structureSource =
         latestStructureFallback.value ||
-          findStandardPaperStructure(standardVersions.value, effectiveStandardId) ||
-          response.data?.blank_paper_json ||
-          null
-      )
+        findStandardPaperStructure(standardVersions.value, effectiveStandardId) ||
+        response.data?.blank_paper_json ||
+        null
+      // 逐考生保存答卷解析结构：导出 JSON 时按考生本人重建题目树
+      const answerJsonMap: Record<string, any> = {}
+      ;(response.data?.students || []).forEach((student: any) => {
+        const studentNo = String(student.student_no || '').trim()
+        if (studentNo && student.answer_json) answerJsonMap[studentNo] = student.answer_json
+      })
+      answerJsonByStudent.value = answerJsonMap
+      topicStructureSource.value = structureSource
+      topics.value = buildFormalTopics(response.data?.students?.[0]?.answer_json, structureSource)
       if (!assignmentsLoaded.value) {
         assignmentsLoaded.value = true
         try {
@@ -571,7 +592,16 @@
       return
     }
     const data = studentRows.map((row) => {
-      const studentRecords = recordsByStudent.value.get(row.student_no) || []
+      const studentNo = String(row.student_no || '').trim()
+      // 题目树按考生本人重建：answer_images 必须来自考生自己的答卷解析，
+      // 否则会把首个考生的截图串到所有考生名下；本人无解析且无结构快照
+      // （重建为空）时才回退共享题目树
+      const ownTopics = buildFormalTopics(
+        answerJsonByStudent.value[studentNo],
+        topicStructureSource.value
+      )
+      const topicsForStudent = ownTopics.length ? ownTopics : topics.value
+      const studentRecords = recordsByStudent.value.get(studentNo) || []
       // 考生答案取数与导出 Excel 同一套助手：答案结果文件 → 归属按题抽取文本 → 评分记录作答文本
       const questionAnswerText = (questionNo: string, questionText = '', fallbackAnswerText = '') =>
         questionAnswerTextFor(row.student_no, questionNo, questionText, fallbackAnswerText)
@@ -587,7 +617,7 @@
           firstLineEnd > 0 ? text.slice(0, firstLineEnd) : text.slice(0, markerIndex)
         return `${firstLine}.........${text.slice(markerIndex)}`
       }
-      const totalScore = summarizeStudentFormal(studentRecords, topics.value).totalScore
+      const totalScore = summarizeStudentFormal(studentRecords, topicsForStudent).totalScore
       // 大题级 comment 的记录口径与评阅完成报告页完全一致：
       // 1) 每道题只取最新一条记录（按评分时间），旧轮次标记不覆盖最新结果；
       // 2) 该大题已有小题级记录（如 4.1/4.2）时，旧流程遗留的整题记录
@@ -607,9 +637,9 @@
         }
       }
       const latestRecords = [...latestByQuestion.values()]
-      const result = topics.value.map((topic, topicIndex) => {
+      const result = topicsForStudent.map((topic, topicIndex) => {
         const subs = topic.sub_question || []
-        const topicGrade = getTopicGrade(studentRecords, topics.value, topicIndex)
+        const topicGrade = getTopicGrade(studentRecords, topicsForStudent, topicIndex)
         // 大题级 comment：本题评分信封返回的 review_summary（服务侧复核
         // 内容汇总），按题号标注、分号隔开；没有则为空字符串。只取最新
         // 记录里 needs_manual=1 的真正复核项，且该大题没交任何答案文件
@@ -649,7 +679,7 @@
                 String(topic.question || ''),
                 String(topicDirectRecord?.answer_text || '')
               ),
-          images: (topic.answer_images || []) as string[],
+          images: answerExportImages(topic.answer_images, topicDirectRecord?.answer_text),
           score: topicGrade?.score ?? 0,
           comment: topicComment,
           // 大题级不再导出 needs_review/review_summary：复核内容只保留在
@@ -673,7 +703,7 @@
                 String(sub.question || ''),
                 String(subRecord?.answer_text || '')
               ),
-              images: (sub.answer_images || []) as string[],
+              images: answerExportImages(sub.answer_images, subRecord?.answer_text),
               score: grade?.score ?? 0,
               comment: grade?.comments.join('\n') || '',
               // needs_review 与 review_summary 口径一致：记录标记为需复核

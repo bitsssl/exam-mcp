@@ -2751,8 +2751,23 @@
   // 不得作为作答图传给评分服务，否则空卷考生会被按参考图打出满分
   const isBlankPaperReferenceImage = (path: string) =>
     String(path).toLowerCase().includes('media/blank_paper/')
-  const getGradingAnswerImages = (question: any) =>
-    getQuestionDisplayImages(question).filter((image) => !isBlankPaperReferenceImage(image))
+  const getGradingAnswerImages = (question: any) => {
+    // image_roles 是解析侧的角色标注（考生截图/题目配图）：题干素材图
+    // （如表结构图）随答题模板进入每名考生的解析结果，不能当作考生作答
+    // 截图上传评分，否则评分记录会把它记成考生截图，导出时串进 images 列
+    const roles = (question?.image_roles || {}) as Record<string, string>
+    const normalize = (value: string) => String(value).replace(/\\/g, '/').toLowerCase()
+    const roleEntries = Object.entries(roles).map(([key, value]) => [
+      normalize(key),
+      String(value || '').trim()
+    ])
+    return getQuestionDisplayImages(question).filter((image) => {
+      if (isBlankPaperReferenceImage(image)) return false
+      const normalized = normalize(image)
+      const hit = roleEntries.find(([key]) => key === normalized || normalized.endsWith(`/${key}`))
+      return !hit || hit[1] === '考生截图'
+    })
+  }
 
   const getStandaloneQuestionImages = (question: any) => {
     const embedded = new Set(

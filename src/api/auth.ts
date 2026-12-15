@@ -18,11 +18,21 @@ interface BackendUser {
 }
 
 export async function fetchLogin(params: Api.Auth.LoginParams): Promise<Api.Auth.LoginResponse> {
-  const response = await api.post<BackendResponse<{ token: string }>>(`${apiPrefix}/auth/login`, {
-    username: params.userName,
-    password: params.password
-  })
-  const body = response.data
+  let body: BackendResponse<{ token: string }>
+  try {
+    const response = await api.post<BackendResponse<{ token: string }>>(`${apiPrefix}/auth/login`, {
+      username: params.userName,
+      password: params.password
+    })
+    body = response.data
+  } catch (error: any) {
+    // 后端登录失败返回 401/403 及明确 message（如"该账号已被禁用，请联系管理员"），
+    // Axios 会对非 2xx 直接抛错，这里把后端 message 还原成页面可读的错误
+    body = error?.response?.data
+    if (!body || typeof body.message !== 'string' || !body.message) {
+      throw new Error('登录失败，请检查网络或稍后重试')
+    }
+  }
   if (body.code !== 0 || !body.data?.token) {
     throw new Error(body.message || '用户名或密码错误')
   }

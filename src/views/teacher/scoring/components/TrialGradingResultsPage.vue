@@ -563,7 +563,25 @@
             .slice(questionMarker + '题目：'.length, answerMarker >= 0 ? answerMarker : undefined)
             .trim()
         : stem
-    return { questionText, standard }
+    // 标准块原本是「参考答案：…评分标准：…」整段，拆开后参考答案单独成段，
+    // 排在评阅标准上方；「评分标准：」前缀由导出字段名（标准/评阅标准）表达，
+    // 内容里不再重复保留；没有「评分标准」分节时整段归入参考答案。
+    let referenceAnswer = ''
+    let scoringStandard = standard.replace(/^评分标准[:：]\s*/, '')
+    if (/^参考答案[:：]/.test(standard)) {
+      const splitMarker = standard.search(/评分标准[:：]/)
+      if (splitMarker >= 0) {
+        referenceAnswer = standard.slice('参考答案：'.length, splitMarker).trim()
+        scoringStandard = standard
+          .slice(splitMarker)
+          .replace(/^评分标准[:：]\s*/, '')
+          .trim()
+      } else {
+        referenceAnswer = standard.replace(/^参考答案[:：]/, '').trim()
+        scoringStandard = ''
+      }
+    }
+    return { questionText, referenceAnswer, standard: scoringStandard }
   }
 
   // 考生答案（导出 Excel 与导出试阅报告共用）：
@@ -656,7 +674,9 @@
         考号: String(row.student_no || '').trim(),
         题号: String(row.question_no || row.question_label || '').trim(),
         题干: parts.questionText,
+        参考答案: parts.referenceAnswer,
         标准: parts.standard,
+        考生答案: getAnswerForRow(row),
         得分: extractScore(row.result),
         评语:
           extractComment(row.result) ||
@@ -752,14 +772,13 @@
       const parts = getExportQuestionParts(row)
       const score = extractScore(row.result)
       const questionNo = String(row.question_no || row.question_label || '').trim()
+      const legacyStandard = String(row.standard || row.grading_criteria || '').trim()
       return {
         studentNo: String(row.student_no || '').trim() || '未标识考生',
         questionNo,
         questionText: parts.questionText || '暂无题目内容',
-        standard:
-          parts.standard ||
-          String(row.standard || row.grading_criteria || '').trim() ||
-          '暂无评阅标准',
+        referenceAnswer: parts.referenceAnswer,
+        standard: parts.standard || (parts.referenceAnswer ? '' : legacyStandard) || '暂无评阅标准',
         score,
         maxScore: row.max_score,
         comment:
@@ -844,6 +863,9 @@
         })
       )
       children.push(reportLabeledParagraph('题目', first.questionText))
+      if (first.referenceAnswer) {
+        children.push(reportLabeledParagraph('参考答案', first.referenceAnswer))
+      }
       children.push(reportLabeledParagraph('评阅标准', first.standard, { after: 160 }))
       children.push(
         new Paragraph({

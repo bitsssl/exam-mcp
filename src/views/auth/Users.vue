@@ -251,7 +251,7 @@
       destroy-on-close
     >
       <p class="assignment-hint"
-        >教师只能看到已分配的科目及其考试、答卷和阅卷数据；管理员始终可查看全部业务数据。</p
+        >教师只能访问已分配的科目，且仅能看到自己在该科目下创建的考试、答卷和阅卷数据；管理员始终可查看全部业务数据。</p
       >
       <el-select
         v-model="assignedSubjectIds"
