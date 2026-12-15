@@ -1,106 +1,84 @@
 <template>
   <el-card class="module-info-card" shadow="never">
-    <div class="flex items-start">
-      <div class="flex-1">
-        <div class="flex justify-between">
-          <div class="flex">
-            <el-avatar :icon="getModuleIcon(moduleInfo)" :size="32" class="mr-6"></el-avatar>
-            <h2 class="text-xl font-bold mb-2">{{ moduleInfo.name }}</h2>
-          </div>
-          <div>
-            <el-button type="primary" @click="$emit('edit')" class="mr-2" v-if="hasEditPermission"
-              >编辑</el-button
-            >
-            <el-button type="danger" @click="$emit('delete')" class="mr-2" v-if="hasEditPermission"
-              >删除</el-button
-            >
-            <el-button @click="$emit('back')" class="return-btn">返回广场</el-button>
-          </div>
-        </div>
-
-        <el-descriptions :column="2" border size="small" class="module-info-descriptions">
-          <el-descriptions-item
-            label="描述"
-            :span="2"
-            label-class-name="info-label"
-            content-class-name="info-content"
-          >
-            {{ moduleInfo.description }}
-          </el-descriptions-item>
-
-          <el-descriptions-item
-            label="标签"
-            :span="2"
-            label-class-name="info-label"
-            content-class-name="info-content"
-          >
-            <div class="flex flex-wrap">
-              <el-tag v-for="tag in tags" :key="tag" size="small" class="mr-1 tag-item">{{
-                tag
-              }}</el-tag>
-              <el-tag
-                size="small"
-                :type="moduleInfo.is_hosted ? 'success' : 'primary'"
-                class="tag-item"
-              >
-                {{ moduleInfo.is_hosted ? '托管' : '本地' }}
-              </el-tag>
-              <el-tag size="small" type="info" class="tag-item">
-                {{ moduleInfo.tools_count }} 个工具
-              </el-tag>
-            </div>
-          </el-descriptions-item>
-
-          <el-descriptions-item
-            v-if="moduleInfo.author"
-            label="作者"
-            label-class-name="info-label"
-            content-class-name="info-content"
-          >
-            {{ moduleInfo.author }}
-          </el-descriptions-item>
-          <el-descriptions-item
-            v-if="moduleInfo.version"
-            label="版本"
-            label-class-name="info-label"
-            content-class-name="info-content"
-          >
-            {{ moduleInfo.version }}
-          </el-descriptions-item>
-          <el-descriptions-item
-            v-if="moduleInfo.creator_name"
-            label="创建者"
-            label-class-name="info-label"
-            content-class-name="info-content"
-          >
-            {{ moduleInfo.creator_name }}
-          </el-descriptions-item>
-          <el-descriptions-item
-            label="状态"
-            label-class-name="info-label"
-            content-class-name="info-content"
-          >
-            <el-tag size="small" :type="moduleInfo.is_public ? 'success' : 'danger'">
-              {{ moduleInfo.is_public ? '公开' : '私有' }}
-            </el-tag>
-          </el-descriptions-item>
-          <el-descriptions-item
-            label="创建时间"
-            label-class-name="info-label"
-            content-class-name="info-content"
-          >
-            {{ moduleInfo.created_at }}
-          </el-descriptions-item>
-          <el-descriptions-item
-            label="更新时间"
-            label-class-name="info-label"
-            content-class-name="info-content"
-          >
-            {{ moduleInfo.updated_at }}
-          </el-descriptions-item>
-        </el-descriptions>
+    <div class="card-header-row">
+      <div class="title-section">
+        <el-avatar
+          v-if="moduleInfo.icon"
+          :src="moduleInfo.icon"
+          :size="36"
+          class="module-avatar"
+        ></el-avatar>
+        <h2 class="module-title">{{ moduleInfo.name }}</h2>
+      </div>
+      <div class="header-actions">
+        <el-button type="primary" @click="$emit('edit')" v-if="hasEditPermission">编辑</el-button>
+        <el-button type="danger" @click="$emit('delete')" v-if="hasEditPermission">删除</el-button>
+        <el-button @click="$emit('back')" class="return-btn">返回广场</el-button>
       </div>
     </div>
+
+    <el-descriptions :column="2" border size="small" class="module-info-descriptions">
+      <el-descriptions-item
+        label="标签"
+        :span="2"
+        label-class-name="info-label"
+        content-class-name="info-content"
+      >
+        <div class="flex flex-wrap">
+          <el-tag v-for="tag in tags" :key="tag" size="small" class="mr-1 tag-item">{{
+            tag
+          }}</el-tag>
+        </div>
+      </el-descriptions-item>
+
+      <el-descriptions-item
+        v-if="moduleInfo.author"
+        label="作者"
+        label-class-name="info-label"
+        content-class-name="info-content"
+      >
+        {{ moduleInfo.author }}
+      </el-descriptions-item>
+      <el-descriptions-item
+        v-if="moduleInfo.version"
+        label="版本"
+        label-class-name="info-label"
+        content-class-name="info-content"
+      >
+        {{ moduleInfo.version }}
+      </el-descriptions-item>
+      <el-descriptions-item
+        v-if="moduleInfo.creator_name"
+        label="创建者"
+        label-class-name="info-label"
+        content-class-name="info-content"
+      >
+        {{ moduleInfo.creator_name }}
+      </el-descriptions-item>
+      <el-descriptions-item
+        label="状态"
+        label-class-name="info-label"
+        content-class-name="info-content"
+      >
+        <el-tag size="small" :type="moduleInfo.is_public ? 'success' : 'danger'">
+          {{ moduleInfo.is_public ? '公开' : '私有' }}
+        </el-tag>
+      </el-descriptions-item>
+      <el-descriptions-item
+        label="创建时间"
+        label-class-name="info-label"
+        content-class-name="info-content"
+      >
+        {{ moduleInfo.created_at }}
+      </el-descriptions-item>
+      <el-descriptions-item
+        label="更新时间"
+        label-class-name="info-label"
+        content-class-name="info-content"
+      >
+        {{ moduleInfo.updated_at }}
+      </el-descriptions-item>
+    </el-descriptions>
   </el-card>
 </template>
 
@@ -113,7 +91,6 @@
     hasEditPermission: boolean
   }>()
 
-  // emits 由模板触发（edit/delete/back），保留注册；脚本内无绑定引用
   defineEmits<{
     (e: 'edit'): void
     (e: 'delete'): void
@@ -128,22 +105,6 @@
     }
     return props.moduleInfo.tags
   })
-
-  // 根据模块类型获取图标
-  function getModuleIcon(module: McpModuleInfo) {
-    // 根据模块类型或名称返回不同的图标
-    if (!module?.name) return 'Tools'
-
-    if (module.name.toLowerCase().includes('tavily')) {
-      return 'Search'
-    } else if (module.name.toLowerCase().includes('fetch')) {
-      return 'Link'
-    } else if (module.name.toLowerCase().includes('github')) {
-      return 'Platform'
-    } else {
-      return 'Tools'
-    }
-  }
 </script>
 
 <script lang="ts">
@@ -316,11 +277,59 @@
     transition: all 0.3s ease;
   }
 
-  h2 {
+  /* 顶部标题与操作按钮：同一行对齐，按钮不挤占标题 */
+  .card-header-row {
+    display: flex;
+    flex-direction: column;
+    gap: 12px;
+    align-items: stretch;
+  }
+
+  .title-section {
+    display: flex;
+    flex: none;
+    gap: 12px;
+    align-items: center;
+    min-width: 0;
+  }
+
+  .module-avatar {
+    flex-shrink: 0;
+  }
+
+  .module-title {
+    flex: 1 1 auto;
+    min-width: 0;
     margin: 0;
+    overflow: hidden;
+    font-size: 22px;
     font-weight: 700;
     line-height: 1.4;
     color: #1e293b;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+
+  .header-actions {
+    display: flex;
+    flex: 0 0 auto;
+    flex-wrap: wrap;
+    gap: 10px;
+    align-items: center;
+  }
+
+  .header-actions :deep(.el-button) {
+    height: 40px;
+    padding: 0 18px;
+    margin-left: 0;
+    font-size: 15px;
+    font-weight: 600;
+    border-radius: 12px;
+  }
+
+  :deep(.info-label),
+  :deep(.info-content) {
+    font-size: 15px;
   }
 
   /* 响应式设计 */

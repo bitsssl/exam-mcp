@@ -1,7 +1,7 @@
 <template>
   <el-container class="marketplace-container">
-    <!-- 左侧分类列表，增加宽度 -->
-    <el-aside width="280px" class="pr-4">
+    <!-- 左侧科目分类列表，增加宽度 -->
+    <el-aside width="340px" class="pr-4">
       <el-card shadow="never" class="mb-4">
         <template #header>
           <div class="flex items-center justify-between">
@@ -9,56 +9,24 @@
               <el-icon class="mr-2">
                 <Menu />
               </el-icon>
-              <span class="text-lg font-semibold">服务分类</span>
-            </div>
-            <div>
-              <el-button size="small" @click="showCreateCategoryDialog">
-                <el-icon>
-                  <Plus />
-                </el-icon>
-              </el-button>
+              <span class="text-lg font-semibold">科目分类</span>
             </div>
           </div>
         </template>
 
         <el-menu
-          :default-active="activeCategory ? activeCategory.id.toString() : ''"
-          @select="handleCategorySelect"
+          :default-active="selectedSubjectId"
+          @select="handleSubjectSelect"
           class="border-0 category-menu"
         >
-          <el-menu-item index="all">
-            <el-icon>
-              <Collection />
-            </el-icon>
-            <span>全部</span>
-          </el-menu-item>
-
           <el-menu-item
-            v-for="category in categories"
-            :key="category.id"
-            :index="category.id.toString()"
+            v-for="subject in visibleSubjects"
+            :key="String(subject.subject_id)"
+            :index="String(subject.subject_id)"
             class="category-item"
           >
-            <el-icon>
-              <component :is="getCategoryIcon(category)" />
-            </el-icon>
-            <span class="category-name">{{ category.name }}</span>
-            <el-tag size="small" class="ml-auto">{{ category.modules_count || 0 }}</el-tag>
-            <el-dropdown v-if="hasAdminPermission" trigger="click" @click.stop>
-              <el-icon class="ml-5" @click.stop>
-                <MoreFilled />
-              </el-icon>
-              <template #dropdown>
-                <el-dropdown-menu>
-                  <el-dropdown-item @click.stop="handleEditCategory(category)"
-                    >编辑</el-dropdown-item
-                  >
-                  <el-dropdown-item @click.stop="handleDeleteCategory(category)"
-                    >删除</el-dropdown-item
-                  >
-                </el-dropdown-menu>
-              </template>
-            </el-dropdown>
+            <span class="category-name">{{ subject.subject_name }}</span>
+            <el-tag size="small" class="ml-auto">{{ subject.modules_count || 0 }}</el-tag>
           </el-menu-item>
         </el-menu>
       </el-card>
@@ -68,7 +36,7 @@
     <el-main class="p-4">
       <div class="publish-page-heading">
         <h1>MCP广场</h1>
-        <p>浏览平台已有的 MCP 服务模板，按分类查找并查看服务详情。</p>
+        <p>浏览平台已有的 MCP 服务模板，按科目查找并查看服务详情。</p>
       </div>
       <!-- 操作和搜索区域 -->
       <ActionSearchCard>
@@ -104,6 +72,18 @@
               <el-tag v-if="user.is_admin" size="small" type="warning" class="ml-2">管理员</el-tag>
             </el-option>
           </el-select>
+
+          <el-select
+            v-model="searchForm.year"
+            placeholder="选择年份"
+            clearable
+            @clear="handleSearch"
+            @change="handleSearch"
+            style="width: 120px"
+            class="year-select"
+          >
+            <el-option v-for="y in yearOptions" :key="y" :label="`${y}年`" :value="y" />
+          </el-select>
         </template>
 
         <template #actions>
@@ -120,7 +100,7 @@
             </el-icon>
             重置
           </el-button>
-          <el-button type="primary" @click="showCreateDialog" class="mr-2">
+          <el-button type="primary" @click="showCreateDialog">
             <el-icon>
               <Plus />
             </el-icon>
@@ -132,35 +112,38 @@
       <!-- 一行三列的卡片网格 -->
       <div class="module-grid">
         <div v-for="module in modules" :key="module.id" class="module-item">
-          <el-card class="module-card" shadow="hover" @click="goToModuleDetail(module.id)">
-            <div class="card-header flex-between items-center">
-              <div class="flex items-center">
-                <el-avatar :icon="getModuleIcon(module)" :size="40" class="mr-2"></el-avatar>
-                <h3 class="card-title">{{ module.name }}</h3>
-              </div>
-              <div>
-                <el-tag v-if="!module.is_public" size="small" type="danger" class="ml-1">
-                  私有
-                </el-tag>
-                <el-tag v-else size="small" type="success" class="ml-1"> 公开 </el-tag>
-              </div>
-            </div>
-            <p class="card-desc">{{ module.description }}</p>
-            <div class="card-footer">
-              <div class="tag-container">
-                <el-tag v-if="module.category_name" size="small" type="warning" class="ml-1">
-                  {{ module.category_name }}
-                </el-tag>
-                <el-tag v-if="module.username" size="small" type="info" class="ml-1">
-                  创建者: {{ module.username }}
-                </el-tag>
-              </div>
-              <div class="flex items-end">
-                <div class="text-gray-500 text-xs mb-1 time-display"
-                  >更新时间: {{ formatDate(module.updated_at) }}</div
+          <div
+            class="module-card"
+            :class="{ 'module-running': hasRunningService(module.id) }"
+            @click="goToModuleDetail(module.id)"
+          >
+            <div class="module-card-header">
+              <div class="status-section">
+                <div class="status-indicator" :class="moduleStatusClass(module.id)">
+                  <span class="status-dot"></span>
+                  <span class="status-text">{{ moduleStatusText(module.id) }}</span>
+                </div>
+                <el-tag
+                  size="small"
+                  effect="light"
+                  class="header-tag"
+                  :type="module.is_public ? 'success' : 'info'"
                 >
+                  {{ module.is_public ? '公开' : '私有' }}
+                </el-tag>
+                <el-tag
+                  v-if="module.subject_name"
+                  size="small"
+                  type="warning"
+                  effect="light"
+                  class="header-tag"
+                >
+                  {{ module.subject_name }}
+                </el-tag>
+              </div>
+              <div class="action-section">
                 <el-dropdown trigger="click" @click.stop>
-                  <el-button size="small" class="ml-10 mcp-template-morefill" @click.stop>
+                  <el-button circle size="small" class="more-btn" @click.stop>
                     <el-icon>
                       <MoreFilled />
                     </el-icon>
@@ -179,22 +162,73 @@
                         </el-icon>
                         复制
                       </el-dropdown-item>
-                      <el-dropdown-item
-                        v-if="hasEditPermission(module)"
-                        @click.stop="handleDeleteModule(module)"
-                        divided
-                      >
-                        <el-icon>
-                          <Delete />
-                        </el-icon>
-                        删除
-                      </el-dropdown-item>
                     </el-dropdown-menu>
                   </template>
                 </el-dropdown>
               </div>
             </div>
-          </el-card>
+
+            <div class="module-card-content">
+              <div class="service-info">
+                <div class="service-name-row">
+                  <el-avatar
+                    v-if="module.icon"
+                    :src="module.icon"
+                    :size="28"
+                    class="module-avatar"
+                  />
+                  <h3 class="service-name">{{ module.name }}</h3>
+                </div>
+              </div>
+
+              <div class="service-meta">
+                <div class="meta-row">
+                  <div class="meta-item">
+                    <span class="meta-label">创建者</span>
+                    <span class="meta-value">{{ module.username || '未知' }}</span>
+                  </div>
+                  <div class="meta-item">
+                    <span class="meta-label">更新时间</span>
+                    <span class="meta-value">{{ formatDate(module.updated_at) }}</span>
+                  </div>
+                </div>
+              </div>
+
+              <div class="instance-section" @click.stop>
+                <div class="instance-label"
+                  >服务状态（{{ (servicesByModule[module.id] || []).length }}）</div
+                >
+                <div class="instance-container">
+                  <template
+                    v-if="servicesByModule[module.id] && servicesByModule[module.id].length"
+                  >
+                    <el-tooltip
+                      v-for="svc in servicesByModule[module.id]"
+                      :key="svc.service_uuid"
+                      :content="svc.sse_url || '未注册端点地址'"
+                      placement="top"
+                      :show-after="400"
+                    >
+                      <span
+                        class="instance-chip"
+                        :class="
+                          svc.status === 'running'
+                            ? 'chip-running'
+                            : svc.status === 'error'
+                              ? 'chip-error'
+                              : 'chip-idle'
+                        "
+                      >
+                        <span class="chip-dot"></span>
+                        {{ getServiceStatusText(svc.status) }}
+                      </span>
+                    </el-tooltip>
+                  </template>
+                  <span v-else class="instance-empty">暂未发布服务实例</span>
+                </div>
+              </div>
+            </div>
+          </div>
         </div>
       </div>
 
@@ -217,7 +251,7 @@
           <el-pagination
             :current-page="currentPage"
             :page-size="pageSize"
-            :page-sizes="[6, 9, 12, 18, 24, 36, 48, 60]"
+            :page-sizes="[12, 24, 36, 48]"
             :background="true"
             layout="total, sizes, prev, pager, next, jumper"
             :total="total"
@@ -233,12 +267,12 @@
     <el-dialog
       v-model="createDialogVisible"
       title="创建MCP服务"
-      width="60%"
+      width="72%"
       :destroy-on-close="true"
     >
       <McpServiceForm
         v-model="createForm"
-        :categories="categories"
+        :subjects="subjects"
         :isSubmitting="submitting"
         ref="createFormRef"
       >
@@ -253,12 +287,12 @@
     <el-dialog
       v-model="cloneDialogVisible"
       title="复制MCP服务"
-      width="60%"
+      width="72%"
       :destroy-on-close="true"
     >
       <McpServiceForm
         v-model="cloneForm"
-        :categories="categories"
+        :subjects="subjects"
         :isSubmitting="submitting"
         ref="cloneFormRef"
       >
@@ -268,102 +302,36 @@
         </template>
       </McpServiceForm>
     </el-dialog>
-
-    <!-- 创建分类对话框 -->
-    <el-dialog
-      v-model="categoryDialogVisible"
-      :title="editingCategory ? '编辑分类' : '创建分类'"
-      width="40%"
-      :destroy-on-close="true"
-    >
-      <el-form
-        ref="categoryFormRef"
-        :model="categoryForm"
-        :rules="categoryRules"
-        label-width="100px"
-        label-position="top"
-        class="form-container form-compact"
-      >
-        <div class="form-section">
-          <div class="form-section-header">
-            <h3 class="section-title">分类信息</h3>
-            <p class="section-subtitle">创建新的服务分类</p>
-          </div>
-
-          <el-form-item label="分类名称" prop="name">
-            <el-input
-              v-model.trim="categoryForm.name"
-              placeholder="请输入分类名称"
-              clearable
-            ></el-input>
-            <div class="form-item-tip">分类名称用于组织和管理服务</div>
-          </el-form-item>
-
-          <el-form-item label="分类描述" prop="description">
-            <el-input
-              v-model.trim="categoryForm.description"
-              placeholder="请输入分类描述"
-              clearable
-            ></el-input>
-            <div class="form-item-tip">详细描述此分类的用途和特点</div>
-          </el-form-item>
-
-          <el-form-item label="图标" prop="icon">
-            <el-select v-model="categoryForm.icon" placeholder="请选择图标" style="width: 100%">
-              <el-option v-for="icon in iconOptions" :key="icon" :label="icon" :value="icon">
-                <div class="flex items-center">
-                  <el-icon class="mr-2">
-                    <component :is="icon" />
-                  </el-icon>
-                  <span>{{ icon }}</span>
-                </div>
-              </el-option>
-            </el-select>
-            <div class="form-item-tip">选择代表此分类的图标</div>
-          </el-form-item>
-        </div>
-      </el-form>
-
-      <template #footer>
-        <div class="form-actions">
-          <el-button @click="categoryDialogVisible = false">取消</el-button>
-          <el-button type="primary" @click="submitCategoryForm" :loading="submitting">
-            {{ editingCategory ? '保存' : '创建' }}
-          </el-button>
-        </div>
-      </template>
-    </el-dialog>
   </el-container>
 </template>
 
 <script setup lang="ts">
-  import { ref, onMounted, computed, nextTick } from 'vue'
+  import { ref, onMounted, onActivated, computed, nextTick } from 'vue'
   import { useRouter } from 'vue-router'
   import { ElNotification, ElMessageBox } from 'element-plus'
   import zhCn from 'element-plus/es/locale/lang/zh-cn'
   import {
     Menu,
-    Collection,
     Plus,
     MoreFilled,
     View,
     CopyDocument,
-    Delete,
     Search,
     Refresh
   } from '@element-plus/icons-vue'
   import {
     pageModules,
-    listGroup,
+    listMarketplaceSubjects,
     createModule,
-    deleteModule,
-    cloneModule,
-    createGroup,
-    updateGroup,
-    deleteGroup
+    cloneModule
   } from '../../api/marketplace'
   import { getAllUsers } from '../../api/platform-auth'
-  import type { McpModuleInfo, McpCategoryInfo } from '../../types/marketplace'
+  import { listServices } from '../../api/mcp'
+  import type {
+    McpModuleInfo,
+    MarketplaceSubjectItem,
+    McpServiceInfo
+  } from '../../types/marketplace'
   import { defineAsyncComponent } from 'vue'
   import { Page } from '@/types/page'
   import { useUserStore } from '@/store/modules/user'
@@ -371,25 +339,28 @@
   const router = useRouter()
   const userStore = useUserStore()
   const modules = ref<McpModuleInfo[]>([])
-  const categories = ref<McpCategoryInfo[]>([])
+  const subjects = ref<MarketplaceSubjectItem[]>([])
+  // 模块 id → 已发布服务实例，用于在卡片上聚合展示
+  const servicesByModule = ref<Record<number, McpServiceInfo[]>>({})
   const loading = ref(true)
-  const selectedCategoryId = ref<string | null>('all')
+  const selectedSubjectId = ref<string>('')
 
   const queryPage = ref<Page>({
     paging: {
       page: 1,
-      size: 9
+      size: 12
     },
     condition: {
-      category_id: null,
+      subject_id: null,
       name: null,
-      user_id: null
+      user_id: null,
+      year: null
     }
   })
 
   // 分页相关状态
   const currentPage = ref(1)
-  const pageSize = ref(7)
+  const pageSize = ref(12)
   const total = ref(0)
 
   // 创建服务相关
@@ -403,11 +374,13 @@
     author: string
     version: string
     tags: string[]
-    category_id: number | null
+    subject_id: number | null
     code: string
     is_public: boolean
     markdown_docs?: string
     config_schema?: string
+    llm_model?: string
+    llm_api_key?: string
   }>({
     name: '',
     description: '',
@@ -415,11 +388,13 @@
     author: '',
     version: '1.0.0',
     tags: [] as string[],
-    category_id: null,
+    subject_id: null,
     code: '',
     is_public: true,
     markdown_docs: '',
-    config_schema: ''
+    config_schema: '',
+    llm_model: 'qwen-plus',
+    llm_api_key: ''
   })
 
   // 复制服务相关
@@ -430,26 +405,23 @@
     description: string
     version: string
     tags: string[]
-    category_id: number | null
+    subject_id: number | null
     is_public: boolean
     source_module_id: number | null
     code: string
+    llm_model?: string
+    llm_api_key?: string
   }>({
     name: '',
     description: '',
     version: '1.0.0',
     tags: [] as string[],
-    category_id: null,
+    subject_id: null,
     is_public: true,
     source_module_id: null,
-    code: ''
-  })
-
-  const activeCategory = computed(() => {
-    if (selectedCategoryId.value === 'all') {
-      return { id: 'all', name: '全部' }
-    }
-    return categories.value.find((c) => c.id.toString() === selectedCategoryId.value) || null
+    code: '',
+    llm_model: 'qwen-plus',
+    llm_api_key: ''
   })
 
   // 当前用户信息
@@ -493,11 +465,13 @@
       author: '',
       version: '1.0.0',
       tags: [] as string[],
-      category_id: null,
+      subject_id: null,
       code: '',
       is_public: true,
       markdown_docs: '',
-      config_schema: ''
+      config_schema: '',
+      llm_model: 'qwen-plus',
+      llm_api_key: ''
     }
     nextTick(() => {
       createDialogVisible.value = true
@@ -519,7 +493,7 @@
         author: createForm.value.author,
         version: createForm.value.version,
         tags: tagsStr, // 使用转换后的字符串
-        category_id: createForm.value.category_id || undefined,
+        subject_id: createForm.value.subject_id || undefined,
         code: createForm.value.code,
         is_public: createForm.value.is_public,
         is_hosted: true,
@@ -587,9 +561,45 @@
     }
   }
 
+  // 科目全部列出（暂无模块的科目也显示）；"未分类"仅在确有未绑定模块时显示
+  const visibleSubjects = computed(() =>
+    subjects.value.filter((s) => s.subject_id !== 'none' || Number(s.modules_count || 0) > 0)
+  )
+
+  // 服务实例状态文案
+  function getServiceStatusText(status: string) {
+    const map: Record<string, string> = {
+      running: '运行中',
+      stopped: '已停止',
+      error: '异常',
+      starting: '启动中',
+      stopping: '停止中'
+    }
+    return map[status] || status || '未知'
+  }
+
+  // 加载全部服务实例，按 module_id 聚合成 模块 → 服务列表
+  async function loadServices() {
+    try {
+      const response = await listServices()
+      const list: McpServiceInfo[] = (response && (response as any).data) || []
+      const map: Record<number, McpServiceInfo[]> = {}
+      list.forEach((svc) => {
+        const mid = Number(svc.module_id)
+        if (!mid) return
+        if (!map[mid]) map[mid] = []
+        map[mid].push(svc)
+      })
+      servicesByModule.value = map
+    } catch (error) {
+      console.error('加载服务实例失败', error)
+    }
+  }
+
   // 处理分页大小变化
   function handleSizeChange(newSize: number) {
     queryPage.value.paging.size = newSize
+    queryPage.value.paging.page = 1
     loadModules()
   }
 
@@ -599,57 +609,67 @@
     loadModules()
   }
 
-  // 加载分组列表
-  async function loadCategories() {
+  // 加载科目分类列表
+  async function loadSubjects() {
     try {
-      const response = await listGroup()
+      const response = await listMarketplaceSubjects()
       // 处理API响应格式
       if (response && response.data) {
-        categories.value = response.data
+        subjects.value = response.data
       } else {
-        categories.value = []
+        subjects.value = []
       }
     } catch (error) {
-      console.error('加载分组失败', error)
+      console.error('加载科目列表失败', error)
       ElNotification({
         title: '错误',
-        message: '加载MCP分组列表失败',
+        message: '加载科目分类列表失败',
         type: 'error'
       })
     }
   }
 
-  // 处理分组选择
-  function handleCategorySelect(categoryId: string) {
-    selectedCategoryId.value = categoryId
-    queryPage.value.condition.category_id = categoryId === 'all' ? null : categoryId
+  // 默认选中侧边栏第一个条目（无科目时不过滤，展示全部模块兜底）
+  function selectDefaultSubject() {
+    const first = visibleSubjects.value[0]
+    if (!first) {
+      selectedSubjectId.value = ''
+      queryPage.value.condition.subject_id = null
+      return
+    }
+    selectedSubjectId.value = String(first.subject_id)
+    queryPage.value.condition.subject_id = first.subject_id
+  }
+
+  // 处理科目选择（"none" = 通用评分服务）
+  function handleSubjectSelect(subjectId: string) {
+    selectedSubjectId.value = subjectId
+    queryPage.value.condition.subject_id = subjectId
     // 重置到第一页，但保持搜索条件
     queryPage.value.paging.page = 1
     loadModules()
   }
 
-  // 根据分组类型获取图标
-  function getCategoryIcon(category: McpCategoryInfo) {
-    // 如果分组有自定义图标，返回
-    if (category.icon) {
-      return category.icon
-    }
-    // 默认图标
-    return 'Folder'
+  // 模块下是否有运行中的服务实例
+  function hasRunningService(moduleId: number) {
+    return (servicesByModule.value[moduleId] || []).some((svc) => svc.status === 'running')
   }
 
-  // 根据模块类型获取图标
-  function getModuleIcon(module: McpModuleInfo) {
-    // 根据模块类型或名称返回不同的图标
-    if (module.name.toLowerCase().includes('tavily')) {
-      return 'Search'
-    } else if (module.name.toLowerCase().includes('fetch')) {
-      return 'Link'
-    } else if (module.name.toLowerCase().includes('github')) {
-      return 'Platform'
-    } else {
-      return 'Tools'
-    }
+  // 模块整体运行状态（用于卡片顶部状态标签）
+  function moduleStatusClass(moduleId: number) {
+    const list = servicesByModule.value[moduleId] || []
+    if (!list.length) return 'status-unknown'
+    if (list.some((svc) => svc.status === 'running')) return 'status-running'
+    if (list.some((svc) => svc.status === 'error')) return 'status-error'
+    return 'status-stopped'
+  }
+
+  function moduleStatusText(moduleId: number) {
+    const list = servicesByModule.value[moduleId] || []
+    if (!list.length) return '未发布'
+    if (list.some((svc) => svc.status === 'running')) return '运行中'
+    if (list.some((svc) => svc.status === 'error')) return '异常'
+    return '已停止'
   }
 
   // 跳转到模块详情页
@@ -662,72 +682,6 @@
     if (!dateStr) return ''
     const date = new Date(dateStr)
     return date.toLocaleString()
-  }
-
-  // 检查是否有编辑权限
-  function hasEditPermission(module: McpModuleInfo): boolean {
-    // 如果是管理员，有权限
-    if (currentUser.value.is_admin) {
-      return true
-    }
-
-    // 非管理员只能编辑自己创建的服务
-    return module.user_id === currentUser.value.user_id
-  }
-
-  // 处理删除模块
-  async function handleDeleteModule(module: McpModuleInfo) {
-    try {
-      // 弹出确认框
-      await ElMessageBox.confirm(
-        `确定要删除"${module.name}"服务吗？删除后将无法恢复，其关联的所有服务也将被卸载。`,
-        '确认删除',
-        {
-          confirmButtonText: '确认删除',
-          cancelButtonText: '取消',
-          type: 'warning'
-        }
-      )
-
-      ElNotification({
-        title: '提示',
-        message: '正在删除服务...',
-        type: 'info',
-        duration: 0
-      })
-
-      const response = await deleteModule(module.id)
-
-      // 关闭所有通知
-      const notifications = document.querySelectorAll('.el-notification')
-      notifications.forEach((notification) => {
-        ;(notification as any).__vue__?.close()
-      })
-
-      if (response && response.code === 0) {
-        ElNotification({
-          title: '成功',
-          message: '服务已删除',
-          type: 'success'
-        })
-        // 重新加载模块列表
-        await loadModules()
-      } else {
-        ElNotification({
-          title: '错误',
-          message: `删除服务失败: ${response?.message || '未知错误'}`,
-          type: 'error'
-        })
-      }
-    } catch (error: any) {
-      if (error !== 'cancel') {
-        ElNotification({
-          title: '错误',
-          message: `删除服务失败: ${error.message || '未知错误'}`,
-          type: 'error'
-        })
-      }
-    }
   }
 
   // 处理复制模块
@@ -753,7 +707,7 @@
       description: module.description || '',
       version: module.version || '1.0.0',
       tags: tagArray,
-      category_id: module.category_id || null,
+      subject_id: module.subject_id || null,
       is_public: module.is_public !== undefined ? module.is_public : true,
       source_module_id: module.id,
       code: module.code || ''
@@ -781,7 +735,7 @@
         description: cloneForm.value.description,
         version: cloneForm.value.version,
         tags: tagsStr,
-        category_id: cloneForm.value.category_id || undefined,
+        subject_id: cloneForm.value.subject_id || undefined,
         is_public: cloneForm.value.is_public,
         user_id: currentUser.value.user_id || undefined // 添加创建者ID
       }
@@ -816,203 +770,34 @@
     }
   }
 
-  // 检查是否有管理员权限
-  const hasAdminPermission = computed(() => {
-    return currentUser.value.is_admin
-  })
-
-  // 分类管理相关
-  const categoryDialogVisible = ref(false)
-  const categoryFormRef = ref<any>()
-  const editingCategory = ref<McpCategoryInfo | null>(null)
-  const categoryForm = ref<{
-    name: string
-    description: string
-    icon: string
-  }>({
-    name: '',
-    description: '',
-    icon: 'Folder'
-  })
-
-  const categoryRules = {
-    name: [
-      { required: true, message: '请输入分类名称', trigger: 'blur' },
-      { min: 2, max: 20, message: '长度在 2 到 20 个字符', trigger: 'blur' }
-    ]
-  }
-
-  // 图标选项
-  const iconOptions = ['Folder', 'Document', 'Tools', 'Setting', 'Monitor', 'Box', 'Star']
-
-  // 显示创建分类对话框
-  function showCreateCategoryDialog() {
-    // 检查用户是否有管理员权限
-    if (!hasAdminPermission.value) {
-      ElMessageBox.alert('只有管理员可以创建分类。', '权限不足', { type: 'warning' })
-      return
-    }
-
-    // 重置表单数据
-    editingCategory.value = null
-    categoryForm.value = {
-      name: '',
-      description: '',
-      icon: 'Folder'
-    }
-    nextTick(() => {
-      categoryDialogVisible.value = true
-    })
-  }
-
-  // 处理编辑分类
-  function handleEditCategory(category: McpCategoryInfo) {
-    // 检查用户是否有管理员权限
-    if (!hasAdminPermission.value) {
-      ElMessageBox.alert('只有管理员可以编辑分类。', '权限不足', { type: 'warning' })
-      return
-    }
-
-    // 阻止事件冒泡
-    event?.stopPropagation()
-
-    // 设置编辑表单的初始数据
-    editingCategory.value = category
-    categoryForm.value = {
-      name: category.name,
-      description: category.description || '',
-      icon: category.icon || 'Folder'
-    }
-
-    nextTick(() => {
-      categoryDialogVisible.value = true
-    })
-  }
-
-  // 处理删除分类
-  async function handleDeleteCategory(category: McpCategoryInfo) {
-    // 检查用户是否有管理员权限
-    if (!hasAdminPermission.value) {
-      ElMessageBox.alert('只有管理员可以删除分类。', '权限不足', { type: 'warning' })
-      return
-    }
-
-    // 阻止事件冒泡
-    event?.stopPropagation()
-
-    try {
-      // 弹出确认框
-      await ElMessageBox.confirm(
-        `确定要删除"${category.name}"分类吗？删除后该分类下的MCP服务将被重置为无分类状态。`,
-        '确认删除',
-        {
-          confirmButtonText: '确认删除',
-          cancelButtonText: '取消',
-          type: 'warning'
-        }
-      )
-
-      const response = await deleteGroup(category.id)
-
-      if (response && response.data.code === 0) {
-        ElNotification({
-          title: '成功',
-          message: '分类已删除',
-          type: 'success'
-        })
-        // 重新加载分类列表
-        await loadCategories()
-        // 如果当前选中的是被删除的分类，则切换到全部
-        if (selectedCategoryId.value === category.id.toString()) {
-          selectedCategoryId.value = 'all'
-          await loadModules()
-        }
-      } else {
-        ElNotification({
-          title: '错误',
-          message: `删除分类失败: ${response?.data?.message || '未知错误'}`,
-          type: 'error'
-        })
-        await loadCategories()
-      }
-    } catch (error: any) {
-      if (error !== 'cancel') {
-        ElNotification({
-          title: '错误',
-          message: `删除分类失败: ${error.message || '未知错误'}`,
-          type: 'error'
-        })
-      }
-    }
-  }
-
-  // 提交分类表单
-  async function submitCategoryForm() {
-    await categoryFormRef.value?.validate(async (valid: boolean) => {
-      if (!valid) return
-
-      submitting.value = true
-      try {
-        // 构建分类数据
-        const categoryData = {
-          name: categoryForm.value.name,
-          description: categoryForm.value.description,
-          icon: categoryForm.value.icon
-        }
-
-        let response
-
-        if (editingCategory.value) {
-          // 更新分类
-          response = await updateGroup(editingCategory.value.id, categoryData)
-        } else {
-          // 创建分类
-          response = await createGroup(categoryData)
-        }
-        console.log(response)
-        if (response && response.data.code === 0) {
-          ElNotification({
-            title: '成功',
-            message: editingCategory.value ? '分类已更新' : '分类已创建',
-            type: 'success'
-          })
-          categoryDialogVisible.value = false
-          // 重新加载分类列表
-          await loadCategories()
-        } else {
-          ElNotification({
-            title: '错误',
-            message:
-              response?.data?.message || (editingCategory.value ? '更新分类失败' : '创建分类失败'),
-            type: 'error'
-          })
-        }
-      } catch (error) {
-        console.error(editingCategory.value ? '更新分类失败' : '创建分类失败', error)
-        ElNotification({
-          title: '错误',
-          message: editingCategory.value ? '更新分类失败' : '创建分类失败',
-          type: 'error'
-        })
-      } finally {
-        submitting.value = false
-      }
-    })
-  }
-
-  // 页面加载时获取模块列表和分组列表
+  // 页面加载时获取科目列表和模块列表
   onMounted(async () => {
     // 加载用户信息
     loadUserInfo()
 
     try {
-      // 并行加载分类、模块和用户数据
-      await Promise.all([loadCategories(), loadModules(), loadUsers()])
+      // 先加载科目并默认选中第一个条目，再按该科目加载模块列表
+      await loadSubjects()
+      selectDefaultSubject()
+      await Promise.all([loadModules(), loadUsers(), loadServices()])
     } catch (error) {
       console.error('页面初始化失败:', error)
       // 如果是401错误，说明token已失效，这里不需要额外处理，
       // 因为axios拦截器已经处理了401错误的情况
     }
+  })
+
+  // 路由 keepAlive 缓存了本页：从详情页绑定科目返回时重新拉取，
+  // 避免侧边栏计数停留在旧值。首次激活紧跟 onMounted，跳过防重复加载。
+  let firstActivation = true
+  onActivated(() => {
+    if (firstActivation) {
+      firstActivation = false
+      return
+    }
+    loadSubjects()
+    loadModules()
+    loadServices()
   })
 
   const McpServiceForm = defineAsyncComponent(() => import('./components/McpTemplateForm.vue'))
@@ -1022,10 +807,15 @@
   const searchForm = ref<{
     name: string
     user_id: number | null
+    year: number | null
   }>({
     name: '',
-    user_id: null
+    user_id: null,
+    year: null
   })
+
+  // 年份下拉选项（近 4 年）
+  const yearOptions = Array.from({ length: 4 }, (_, i) => new Date().getFullYear() - i)
 
   // 用户数据用于创建者下拉选择
   const users = ref<{ id: number; username: string; is_admin: boolean }[]>([])
@@ -1048,6 +838,7 @@
     // 更新查询条件
     queryPage.value.condition.name = searchForm.value.name.trim() || null
     queryPage.value.condition.user_id = searchForm.value.user_id || null
+    queryPage.value.condition.year = searchForm.value.year || null
     // 重置到第一页
     queryPage.value.paging.page = 1
     // 执行搜索
@@ -1059,11 +850,13 @@
     // 重置搜索表单
     searchForm.value = {
       name: '',
-      user_id: null
+      user_id: null,
+      year: null
     }
     // 清空查询条件
     queryPage.value.condition.name = null
     queryPage.value.condition.user_id = null
+    queryPage.value.condition.year = null
     // 重置到第一页
     queryPage.value.paging.page = 1
     // 重新加载数据
@@ -1195,12 +988,18 @@
 
   .category-name {
     flex: 1;
+    min-width: 0;
     margin-right: 8px;
     overflow: hidden;
     font-weight: 500;
     text-overflow: ellipsis;
     white-space: nowrap;
     transition: all 0.3s ease;
+  }
+
+  .category-more {
+    flex-shrink: 0;
+    margin-left: 6px;
   }
 
   /* 分类图标样式 */
@@ -1243,14 +1042,9 @@
 
   .module-grid {
     display: grid;
-    grid-template-columns: repeat(3, 1fr);
-    gap: 20px;
-  }
-
-  @media (width <= 1400px) {
-    .module-grid {
-      grid-template-columns: repeat(2, 1fr);
-    }
+    grid-template-columns: repeat(auto-fill, minmax(300px, 1fr));
+    grid-auto-rows: 1fr;
+    gap: 16px;
   }
 
   @media (width <= 1000px) {
@@ -1259,6 +1053,7 @@
     }
   }
 
+  /* 卡片样式对齐「已发布服务管理」页的服务卡片 */
   .module-card {
     position: relative;
     display: flex;
@@ -1266,11 +1061,11 @@
     height: 100%;
     overflow: hidden;
     cursor: pointer;
-    background: linear-gradient(135deg, #fff 0%, #f8fafc 100%);
-    border: none;
-    border-radius: 16px !important;
-    box-shadow: 0 8px 24px rgb(0 0 0 / 8%);
-    transition: all 0.3s ease;
+    background: rgb(255 255 255 / 98%);
+    border: 1px solid rgb(25 118 210 / 10%);
+    border-radius: 24px;
+    box-shadow: 0 8px 32px rgb(25 118 210 / 12%);
+    transition: all 0.3s cubic-bezier(0.4, 0, 0.2, 1);
   }
 
   .module-card::before {
@@ -1278,58 +1073,270 @@
     top: 0;
     right: 0;
     left: 0;
-    height: 4px;
+    height: 3px;
     content: '';
-    background: linear-gradient(90deg, #4f8ef7 0%, #3b82f6 50%, #2563eb 100%);
-    border-radius: 16px 16px 0 0;
+    background: linear-gradient(90deg, #1976d2, #42a5f5, #64b5f6);
+    opacity: 0;
+    transition: opacity 0.3s ease;
   }
 
-  .card-header {
+  .module-card:hover {
+    border-color: rgb(25 118 210 / 25%);
+    box-shadow: 0 16px 40px rgb(25 118 210 / 18%);
+    transform: translateY(-6px);
+  }
+
+  .module-card:hover::before {
+    opacity: 1;
+  }
+
+  .module-running {
+    background: linear-gradient(135deg, rgb(76 175 80 / 8%) 0%, rgb(255 255 255 / 98%) 100%);
+    border-left: 4px solid #4caf50;
+  }
+
+  .module-running::before {
+    background: linear-gradient(90deg, #4caf50, #66bb6a, #81c784);
+    opacity: 1;
+  }
+
+  .module-card-header {
     display: flex;
-    align-items: center;
-    padding-top: 8px;
-    margin-bottom: 12px;
+    gap: 12px;
+    align-items: flex-start;
+    justify-content: space-between;
+    padding: 14px 18px 12px;
+    background: linear-gradient(135deg, rgb(25 118 210 / 2%) 0%, transparent 100%);
+    border-bottom: 1px solid rgb(25 118 210 / 8%);
   }
 
-  .card-title {
-    margin: 0;
-    font-size: 18px;
-    font-weight: 600;
-    color: #1a202c;
-    text-shadow: 0 1px 2px rgb(0 0 0 / 5%);
-  }
-
-  .card-desc {
-    display: -webkit-box;
+  .status-section {
+    display: flex;
     flex: 1;
-    min-height: 48px;
-    margin-bottom: 16px;
+    flex-wrap: wrap;
+    gap: 10px;
+    align-items: center;
+    min-width: 0;
+  }
+
+  .status-indicator {
+    display: flex;
+    gap: 8px;
+    align-items: center;
+    padding: 6px 14px;
+    font-size: 12px;
+    font-weight: 600;
+    letter-spacing: 0.5px;
+    border-radius: 24px;
+  }
+
+  .status-dot {
+    width: 8px;
+    height: 8px;
+    border-radius: 50%;
+  }
+
+  .status-running {
+    color: #2e7d32;
+    background: linear-gradient(135deg, rgb(76 175 80 / 15%) 0%, rgb(76 175 80 / 5%) 100%);
+    border: 1px solid rgb(76 175 80 / 30%);
+  }
+
+  .status-running .status-dot {
+    background: #4caf50;
+    box-shadow: 0 0 0 4px rgb(76 175 80 / 25%);
+  }
+
+  .status-stopped {
+    color: #455a64;
+    background: linear-gradient(135deg, rgb(96 125 139 / 15%) 0%, rgb(96 125 139 / 5%) 100%);
+    border: 1px solid rgb(96 125 139 / 30%);
+  }
+
+  .status-stopped .status-dot {
+    background: #607d8b;
+  }
+
+  .status-error {
+    color: #c62828;
+    background: linear-gradient(135deg, rgb(244 67 54 / 15%) 0%, rgb(244 67 54 / 5%) 100%);
+    border: 1px solid rgb(244 67 54 / 30%);
+  }
+
+  .status-error .status-dot {
+    background: #f44336;
+  }
+
+  .status-unknown {
+    color: #ef6c00;
+    background: linear-gradient(135deg, rgb(255 152 0 / 15%) 0%, rgb(255 152 0 / 5%) 100%);
+    border: 1px solid rgb(255 152 0 / 30%);
+  }
+
+  .status-unknown .status-dot {
+    background: #ff9800;
+  }
+
+  .module-card-header .header-tag {
+    padding: 4px 10px;
+    font-weight: 600;
+    border: none;
+    border-radius: 16px;
+    box-shadow: none;
+  }
+
+  .action-section {
+    display: flex;
+    gap: 8px;
+  }
+
+  .more-btn {
+    border-radius: 12px;
+  }
+
+  .module-card-content {
+    display: flex;
+    flex: 1;
+    flex-direction: column;
+    padding: 14px 18px 16px;
+  }
+
+  .service-name-row {
+    display: flex;
+    gap: 10px;
+    align-items: flex-start;
+    margin-bottom: 0;
+  }
+
+  .module-avatar {
+    flex-shrink: 0;
+    border-radius: 10px;
+  }
+
+  .service-name {
+    display: -webkit-box;
+    margin: 0;
     overflow: hidden;
-    font-size: 14px;
-    line-height: 1.6;
-    color: #4a5568;
-    text-overflow: ellipsis;
+    font-size: 18px;
+    font-weight: 700;
+    line-height: 1.35;
+    color: #1565c0;
+    word-break: break-word;
     -webkit-line-clamp: 2;
     -webkit-box-orient: vertical;
   }
 
-  .card-footer {
-    display: flex;
-    align-items: flex-end;
-    justify-content: space-between;
-    padding: 12px 20px;
-    padding-top: 12px;
-    margin: 0 -20px -20px;
-    margin-top: auto;
-    background: linear-gradient(135deg, #f7fafc 0%, #edf2f7 100%);
-    border-top: 1px solid #e2e8f0;
+  .service-meta {
+    margin-top: 10px;
   }
 
-  .tag-container {
+  .meta-row {
+    display: flex;
+    gap: 12px;
+  }
+
+  .meta-item {
+    display: flex;
+    flex: 1;
+    flex-direction: column;
+    gap: 6px;
+    min-width: 0;
+  }
+
+  .meta-item:last-child {
+    flex: 1.35;
+  }
+
+  .meta-label {
+    font-size: 11px;
+    font-weight: 700;
+    color: #78909c;
+    text-transform: uppercase;
+    letter-spacing: 1px;
+  }
+
+  .meta-value {
+    overflow: visible;
+    font-size: 13px;
+    font-weight: 600;
+    line-height: 1.35;
+    color: #37474f;
+    text-overflow: clip;
+    word-break: break-all;
+    white-space: normal;
+  }
+
+  .instance-section {
+    margin-top: 10px;
+  }
+
+  .instance-label {
+    margin-bottom: 6px;
+    font-size: 11px;
+    font-weight: 700;
+    color: #78909c;
+    letter-spacing: 1px;
+  }
+
+  .instance-container {
     display: flex;
     flex-wrap: wrap;
     gap: 6px;
-    max-width: 65%;
+    align-items: center;
+    min-height: 0;
+    padding: 0;
+    background: transparent;
+    border: none;
+  }
+
+  .instance-chip {
+    display: inline-flex;
+    gap: 6px;
+    align-items: center;
+    max-width: 100%;
+    padding: 4px 10px;
+    overflow: hidden;
+    font-size: 12px;
+    font-weight: 600;
+    color: #1565c0;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+    background: #fff;
+    border: 1px solid rgb(25 118 210 / 18%);
+    border-radius: 12px;
+  }
+
+  .chip-dot {
+    flex-shrink: 0;
+    width: 6px;
+    height: 6px;
+    background: #90a4ae;
+    border-radius: 50%;
+  }
+
+  .chip-running {
+    color: #2e7d32;
+  }
+
+  .chip-running .chip-dot {
+    background: #4caf50;
+  }
+
+  .chip-error {
+    color: #c62828;
+  }
+
+  .chip-error .chip-dot {
+    background: #f44336;
+  }
+
+  .chip-idle {
+    color: #546e7a;
+  }
+
+  .instance-empty {
+    font-size: 13px;
+    color: #90a4ae;
   }
 
   .el-tag {
@@ -1385,7 +1392,7 @@
   }
 
   .el-main {
-    padding: 24px;
+    padding: 6px 24px 24px;
   }
 
   .el-dialog {
@@ -1448,12 +1455,6 @@
   .el-pagination .el-pager li {
     margin: 0 2px;
     border-radius: 8px;
-  }
-
-  /* 只保留右侧卡片悬浮效果 */
-  .module-card:hover {
-    box-shadow: 0 20px 40px rgb(0 0 0 / 15%);
-    transform: translateY(-8px);
   }
 
   /* 输入框和下拉菜单样式 */
@@ -1574,6 +1575,35 @@
     box-shadow: none;
   }
 
+  /* 分类字号放大，便于阅读 */
+  .category-menu .el-menu-item {
+    height: auto;
+    min-height: 48px;
+    padding: 10px 12px;
+    font-size: 15px;
+    line-height: 1.4;
+  }
+
+  .category-menu .el-menu-item .el-icon {
+    margin-right: 10px;
+    font-size: 18px;
+  }
+
+  .category-name {
+    overflow: visible;
+    font-size: 15px;
+    text-overflow: clip;
+    word-break: break-word;
+    white-space: normal;
+  }
+
+  .category-menu .el-menu-item .el-tag {
+    height: 22px;
+    padding: 0 9px;
+    font-size: 12px;
+    line-height: 20px;
+  }
+
   .el-menu-item:hover {
     color: var(--el-color-primary);
     background: var(--el-fill-color-light);
@@ -1595,19 +1625,19 @@
   }
 
   .publish-page-heading {
-    margin: 0 0 16px;
+    margin: 0 0 10px;
   }
 
   .publish-page-heading h1 {
     margin: 0;
-    font-size: 20px;
+    font-size: 22px;
     font-weight: 600;
     color: var(--el-text-color-primary);
   }
 
   .publish-page-heading p {
     margin: 5px 0 0;
-    font-size: 14px;
+    font-size: 15px;
     color: var(--el-text-color-secondary);
   }
 
@@ -1622,6 +1652,20 @@
 
   .module-card:hover {
     box-shadow: var(--el-box-shadow-light);
+  }
+
+  /* 分页固定在内容区底部，不跟随最后一行卡片滚动 */
+  .pagination-container {
+    position: sticky;
+    bottom: 0;
+    z-index: 20;
+    display: flex;
+    justify-content: center;
+    padding: 10px 16px;
+    margin-top: 12px;
+    background: var(--el-bg-color, #fff);
+    border-top: 1px solid var(--el-border-color-lighter, #ebeef5);
+    box-shadow: 0 -6px 16px rgb(0 0 0 / 6%);
   }
 
   @media (width <= 900px) {

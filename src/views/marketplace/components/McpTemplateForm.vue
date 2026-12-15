@@ -1,9 +1,42 @@
 <template>
   <div class="mcp-service-form">
-    <el-form ref="formRef" :model="form" :rules="rules" label-width="100px" label-position="top">
-      <el-form-item label="服务名称" prop="name">
-        <el-input v-model.trim="form.name" placeholder="请输入服务名称" clearable></el-input>
-      </el-form-item>
+    <el-form
+      ref="formRef"
+      :model="form"
+      :rules="rules"
+      label-width="104px"
+      label-position="left"
+      class="mcp-form"
+    >
+      <div class="form-row">
+        <el-form-item label="服务名称" prop="name" class="row-item name-item">
+          <el-input v-model.trim="form.name" placeholder="请输入服务名称" clearable></el-input>
+        </el-form-item>
+
+        <el-form-item label="版本" prop="version" class="row-item version-item">
+          <el-input v-model.trim="form.version" placeholder="例如：1.0.0" clearable></el-input>
+        </el-form-item>
+
+        <el-form-item label="科目" prop="subject_id" class="row-item category-item">
+          <el-select
+            v-model="form.subject_id"
+            placeholder="请选择科目"
+            style="width: 100%"
+            clearable
+          >
+            <el-option
+              v-for="subject in subjectOptions"
+              :key="String(subject.subject_id)"
+              :label="
+                subject.subject_no
+                  ? `${subject.subject_no} · ${subject.subject_name}`
+                  : subject.subject_name
+              "
+              :value="subject.subject_id"
+            ></el-option>
+          </el-select>
+        </el-form-item>
+      </div>
 
       <el-form-item label="服务描述" prop="description">
         <el-input
@@ -15,61 +48,46 @@
         ></el-input>
       </el-form-item>
 
-      <el-form-item label="版本" prop="version">
-        <el-input
-          v-model.trim="form.version"
-          placeholder="请输入版本号，例如：1.0.0"
-          clearable
-        ></el-input>
-      </el-form-item>
+      <div class="form-row">
+        <el-form-item label="大模型" prop="llm_model" class="row-item">
+          <el-select
+            v-model="form.llm_model"
+            placeholder="请选择大模型"
+            style="width: 100%"
+            filterable
+            allow-create
+            default-first-option
+          >
+            <el-option
+              v-for="item in llmModelOptions"
+              :key="item.value"
+              :label="item.label"
+              :value="item.value"
+            />
+          </el-select>
+          <div class="form-item-tip"
+            >默认 qwen 系列，可切换或直接输入其它模型名称（仅前端展示）。</div
+          >
+        </el-form-item>
 
-      <el-form-item label="分类" prop="category_id">
-        <el-select
-          v-model="form.category_id"
-          placeholder="请选择分类"
-          style="width: 100%"
-          clearable
-        >
-          <el-option
-            v-for="category in categories"
-            :key="category.id"
-            :label="category.name"
-            :value="category.id"
-          ></el-option>
-        </el-select>
-      </el-form-item>
-
-      <el-form-item label="模板详情">
-        <div class="markdown-container">
-          <div class="markdown-edit-area">
-            <div class="edit-header">
-              <span class="edit-title">编辑</span>
-            </div>
-            <el-input
-              v-model="form.markdown_docs"
-              type="textarea"
-              :rows="12"
-              placeholder="请输入服务详情（支持Markdown格式）"
-              class="markdown-editor"
-              style="font-family: monospace"
-            ></el-input>
-          </div>
-          <div class="markdown-preview-area">
-            <div class="preview-header">
-              <span class="preview-title">预览</span>
-            </div>
-            <div class="markdown-preview">
-              <div v-if="form.markdown_docs" class="markdown-content">
-                <VueMarkdownRender :source="form.markdown_docs" class="markdown-body" />
-              </div>
-              <el-empty v-else description="暂无内容可预览" />
-            </div>
-          </div>
-        </div>
-      </el-form-item>
+        <el-form-item label="API 密钥" prop="llm_api_key" class="row-item">
+          <el-input
+            v-model.trim="form.llm_api_key"
+            type="password"
+            show-password
+            clearable
+            placeholder="请输入所选大模型的 API Key"
+          />
+        </el-form-item>
+      </div>
 
       <el-form-item label="参数配置模板" prop="config_schema">
         <div class="config-schema-container">
+          <!-- 说明：这些参数是发布服务实例时要填写的配置项，不是工具调用参数 -->
+          <div class="config-schema-tip">
+            这里声明的是<strong>服务级配置项</strong>：发布服务实例或客户端接入时按此填写（如评分标准、数据库连接），
+            作为该服务的全局配置；工具调用时的入参见「工具清单（inputSchema）」。
+          </div>
           <div class="config-schema-table-area">
             <div class="table-header">
               <span class="table-title">参数配置 ({{ configParams.length }})</span>
@@ -82,13 +100,13 @@
             </div>
 
             <el-table :data="configParams" border style="width: 100%" class="config-params-table">
-              <el-table-column prop="key" label="参数名" width="120">
+              <el-table-column prop="key" label="参数名" min-width="200" show-overflow-tooltip>
                 <template #default="{ row }">
-                  <span>{{ row.key || '未设置' }}</span>
+                  <span class="param-key">{{ row.key || '未设置' }}</span>
                 </template>
               </el-table-column>
 
-              <el-table-column prop="title" label="显示名称" width="120">
+              <el-table-column prop="title" label="显示名称" min-width="140" show-overflow-tooltip>
                 <template #default="{ row }">
                   <span>{{ row.title || '未设置' }}</span>
                 </template>
@@ -107,9 +125,14 @@
                 </template>
               </el-table-column>
 
-              <el-table-column prop="description" label="描述" min-width="150">
+              <el-table-column
+                prop="description"
+                label="描述"
+                min-width="160"
+                show-overflow-tooltip
+              >
                 <template #default="{ row }">
-                  <span>{{ row.description || '无描述' }}</span>
+                  <span>{{ row.description }}</span>
                 </template>
               </el-table-column>
 
@@ -235,7 +258,6 @@
 <script setup lang="ts">
   import { ref, defineProps, defineEmits, watch, computed, nextTick } from 'vue'
   import { Plus } from '@element-plus/icons-vue'
-  import VueMarkdownRender from 'vue-markdown-render'
   import Codemirror from 'vue-codemirror6'
   import { python } from '@codemirror/lang-python'
   import { oneDark } from '@codemirror/theme-one-dark'
@@ -250,7 +272,7 @@
   import { searchKeymap, search } from '@codemirror/search'
   import { history, historyKeymap } from '@codemirror/commands'
   import { bracketMatching, indentOnInput, foldGutter } from '@codemirror/language'
-  import type { McpCategoryInfo } from '../../../types/marketplace'
+  import type { MarketplaceSubjectItem } from '../../../types/marketplace'
 
   const props = defineProps<{
     modelValue: {
@@ -260,13 +282,15 @@
       author?: string
       version: string
       tags?: string[]
-      category_id: number | null
+      subject_id: number | null
       code: string
       is_public: boolean
       markdown_docs?: string
       config_schema?: string
+      llm_model?: string
+      llm_api_key?: string
     }
-    categories: McpCategoryInfo[]
+    subjects: MarketplaceSubjectItem[]
     isSubmitting?: boolean
     configSchema?: object | string
   }>()
@@ -280,6 +304,30 @@
 
   const formRef = ref()
   const form = ref({ ...props.modelValue })
+
+  // 科目选项：过滤掉侧边栏专用的"未分类"条目
+  const subjectOptions = computed(() =>
+    (props.subjects || []).filter((s) => s.subject_id !== 'none')
+  )
+
+  // 大模型可选项（仅前端展示，不参与后端提交）
+  const llmModelOptions = [
+    { label: '通义千问 qwen-plus（默认）', value: 'qwen-plus' },
+    { label: '通义千问 qwen-max', value: 'qwen-max' },
+    { label: '通义千问 qwen-turbo', value: 'qwen-turbo' },
+    { label: '通义千问 qwen-vl-plus（视觉）', value: 'qwen-vl-plus' },
+    { label: '通义千问 qwen-vl-max（视觉）', value: 'qwen-vl-max' },
+    { label: 'DeepSeek deepseek-chat', value: 'deepseek-chat' },
+    { label: 'OpenAI gpt-4o', value: 'gpt-4o' }
+  ]
+
+  // 补齐大模型默认值，保证旧数据进入表单时也有默认选择
+  const ensureLlmDefaults = () => {
+    if (!form.value.llm_model) form.value.llm_model = 'qwen-plus'
+    if (form.value.llm_api_key === undefined || form.value.llm_api_key === null)
+      form.value.llm_api_key = ''
+  }
+  ensureLlmDefaults()
 
   // 参数编辑弹窗相关
   const paramDialogVisible = ref(false)
@@ -533,6 +581,7 @@
 
       if (newStr !== oldStr) {
         form.value = { ...newVal }
+        ensureLlmDefaults()
         nextTick(() => {
           initConfigParams()
         })
@@ -557,6 +606,74 @@
 <style scoped>
   .mcp-service-form {
     width: 100%;
+  }
+
+  /* 表单整体字号放大，便于查看 */
+  .mcp-form :deep(.el-form-item__label) {
+    font-size: 14px;
+    font-weight: 600;
+    color: var(--el-text-color-regular);
+    white-space: nowrap;
+  }
+
+  .mcp-form :deep(.el-input__inner),
+  .mcp-form :deep(.el-textarea__inner) {
+    font-size: 15px;
+  }
+
+  /* 服务描述按内容自动撑高，全文直接显示，不出现内部滚动条 */
+  .mcp-form :deep(.el-textarea__inner) {
+    field-sizing: content;
+    min-height: 84px;
+    max-height: 600px;
+    resize: vertical;
+  }
+
+  .mcp-form :deep(.el-form-item__content) {
+    min-width: 0;
+  }
+
+  /* 参数名保持一行显示，过长时省略并用 tooltip 查看 */
+  .param-key {
+    display: inline-block;
+    max-width: 100%;
+    overflow: hidden;
+    font-family: 'Fira Code', 'JetBrains Mono', Consolas, monospace;
+    font-size: 14px;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+    vertical-align: middle;
+  }
+
+  /* 同一行的表单项并排显示，不换行 */
+  .form-row {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 16px;
+  }
+
+  .form-row .row-item {
+    flex: 1 1 200px;
+    min-width: 200px;
+  }
+
+  .form-row .name-item {
+    flex-grow: 1.5;
+  }
+
+  .form-row .version-item {
+    flex-grow: 0.8;
+  }
+
+  .form-row .category-item {
+    flex-grow: 1.2;
+  }
+
+  .form-item-tip {
+    margin-top: 6px;
+    font-size: 13px;
+    line-height: 1.4;
+    color: var(--el-text-color-secondary);
   }
 
   .template-hint {
@@ -818,9 +935,20 @@
 
   .config-schema-container {
     display: flex;
-    gap: 16px;
+    flex-direction: column;
+    gap: 12px;
     width: 100%;
     min-height: 300px;
+  }
+
+  .config-schema-tip {
+    padding: 10px 14px;
+    font-size: 13px;
+    line-height: 1.7;
+    color: var(--el-text-color-regular);
+    background: var(--el-color-primary-light-9);
+    border-left: 3px solid var(--el-color-primary);
+    border-radius: 8px;
   }
 
   /* 响应式布局 */

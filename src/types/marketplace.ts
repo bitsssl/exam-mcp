@@ -21,6 +21,8 @@ export interface McpModuleInfo {
   tools_count: number
   category_id?: number
   category_name?: string
+  subject_id?: number
+  subject_name?: string
   code?: string
   user_id?: number
   username?: string
@@ -113,6 +115,16 @@ export interface McpCategoryInfo {
   order: number
   created_at: string
   updated_at: string
+  modules_count: number
+}
+
+/**
+ * 广场科目分类（subject_id 为 "none" 表示未分类条目）
+ */
+export interface MarketplaceSubjectItem {
+  subject_id: number | 'none'
+  subject_no: string
+  subject_name: string
   modules_count: number
 }
 

@@ -1,5 +1,5 @@
 <template>
-  <div class="flex">
+  <div class="flex tool-test-layout">
     <!-- 左侧工具列表 -->
     <div class="mcp-tool-list border-r">
       <div class="mb-4">
@@ -17,97 +17,12 @@
           @click="selectTool(tool)"
         >
           <el-text truncated>
-            <h3 class="text-lg font-bold mb-1">{{ tool.name }}</h3>
+            <span class="tool-name">{{ tool.name }}</span>
           </el-text>
-          <el-text truncated>{{ tool.description }}</el-text>
         </div>
 
         <el-empty v-if="filteredTools.length === 0" description="没有找到工具" />
       </div>
-    </div>
-
-    <!-- 侧边区域：模板配置参数 -->
-    <div v-if="hasConfigParams" class="config-params-section">
-      <el-card shadow="hover" class="config-params-card">
-        <template #header>
-          <div class="flex justify-between items-center">
-            <div class="flex items-center gap-2">
-              <span class="font-medium text-sm">模板配置</span>
-              <el-tag :type="configParamsValid ? 'success' : 'warning'" size="small">
-                {{ configParamsValid ? '已配置' : '待配置' }}
-              </el-tag>
-            </div>
-            <el-button
-              type="danger"
-              size="small"
-              text
-              @click="clearConfigParams"
-              class="clear-config-btn"
-            >
-              清空
-            </el-button>
-          </div>
-        </template>
-
-        <el-alert
-          type="info"
-          :closable="false"
-          show-icon
-          title="测试环境配置"
-          class="mb-3"
-          size="small"
-        />
-
-        <el-form :model="configParams" label-position="top" size="small">
-          <el-form-item
-            v-for="param in getConfigParams()"
-            :key="param.key"
-            :label="param.title || param.key + (param.required ? ' *' : '')"
-            :class="{ 'required-param': param.required }"
-            class="compact-form-item"
-          >
-            <div class="text-xs text-gray-500 mb-1">
-              {{ param.description || '无描述' }}
-            </div>
-            <el-input
-              v-if="param.type === 'password'"
-              v-model="configParams[param.key]"
-              :placeholder="param.placeholder || `请输入${param.title || param.key}`"
-              type="password"
-              show-password
-              size="small"
-              :class="{
-                'required-input':
-                  param.required &&
-                  (!configParams[param.key] || String(configParams[param.key]).trim() === '')
-              }"
-            />
-            <el-input-number
-              v-else-if="param.type === 'integer'"
-              v-model="configParams[param.key]"
-              :placeholder="param.placeholder || `请输入${param.title || param.key}`"
-              class="w-full"
-              size="small"
-              :class="{
-                'required-input':
-                  param.required &&
-                  (!configParams[param.key] || String(configParams[param.key]).trim() === '')
-              }"
-            />
-            <el-input
-              v-else
-              v-model="configParams[param.key]"
-              :placeholder="param.placeholder || `请输入${param.title || param.key}`"
-              size="small"
-              :class="{
-                'required-input':
-                  param.required &&
-                  (!configParams[param.key] || String(configParams[param.key]).trim() === '')
-              }"
-            />
-          </el-form-item>
-        </el-form>
-      </el-card>
     </div>
 
     <!-- 中间区域：工具测试 -->
@@ -116,6 +31,93 @@
         <div class="mb-6">
           <h2 class="text-xl font-bold mb-2 text-primary">{{ currentTool.name }}</h2>
           <p class="text-gray-600 mb-4 whitespace-pre-line">{{ currentTool.description }}</p>
+
+          <!-- 模板配置：放在工具参数上方 -->
+          <div v-if="hasConfigParams" class="config-params-inline">
+            <el-card shadow="hover" class="config-params-card">
+              <template #header>
+                <div class="flex justify-between items-center">
+                  <div class="flex items-center gap-2">
+                    <span class="font-medium text-sm">模板配置</span>
+                    <el-tag :type="configParamsValid ? 'success' : 'warning'" size="small">
+                      {{ configParamsValid ? '已配置' : '待配置' }}
+                    </el-tag>
+                  </div>
+                  <el-button
+                    type="danger"
+                    size="small"
+                    text
+                    @click="clearConfigParams"
+                    class="clear-config-btn"
+                  >
+                    清空
+                  </el-button>
+                </div>
+              </template>
+
+              <el-alert
+                type="info"
+                :closable="false"
+                show-icon
+                title="测试环境配置"
+                class="mb-3"
+                size="small"
+              />
+
+              <el-form
+                :model="configParams"
+                label-position="left"
+                label-width="190px"
+                class="config-params-form"
+              >
+                <el-form-item
+                  v-for="param in getConfigParams()"
+                  :key="param.key"
+                  :label="param.title || param.key"
+                  :class="{ 'required-param': param.required }"
+                >
+                  <div class="config-param-field">
+                    <el-input
+                      v-if="param.type === 'password'"
+                      v-model="configParams[param.key]"
+                      :placeholder="param.placeholder || `请输入${param.title || param.key}`"
+                      type="password"
+                      show-password
+                      :class="{
+                        'required-input':
+                          param.required &&
+                          (!configParams[param.key] ||
+                            String(configParams[param.key]).trim() === '')
+                      }"
+                    />
+                    <el-input-number
+                      v-else-if="param.type === 'integer'"
+                      v-model="configParams[param.key]"
+                      :placeholder="param.placeholder || `请输入${param.title || param.key}`"
+                      class="w-full"
+                      :class="{
+                        'required-input':
+                          param.required &&
+                          (!configParams[param.key] ||
+                            String(configParams[param.key]).trim() === '')
+                      }"
+                    />
+                    <el-input
+                      v-else
+                      v-model="configParams[param.key]"
+                      :placeholder="param.placeholder || `请输入${param.title || param.key}`"
+                      :class="{
+                        'required-input':
+                          param.required &&
+                          (!configParams[param.key] ||
+                            String(configParams[param.key]).trim() === '')
+                      }"
+                    />
+                  </div>
+                </el-form-item>
+              </el-form>
+            </el-card>
+          </div>
 
           <!-- 参数配置区域 - 优化布局 -->
           <div class="params-layout">
@@ -128,17 +130,23 @@
                   </div>
                 </template>
 
-                <el-form :model="testParams" label-position="top">
+                <el-form
+                  :model="testParams"
+                  label-position="left"
+                  label-width="150px"
+                  class="tool-params-form"
+                >
                   <el-form-item
                     v-for="param in getToolParams()"
                     :key="param.name"
-                    :label="param.name + (param.required ? ' (必填)' : '')"
+                    :label="param.name"
                     :class="{ 'required-param': param.required }"
                   >
-                    <div class="text-sm text-gray-500 mb-1">{{ param.type }}</div>
                     <el-input
                       v-model="testParams[param.name]"
-                      :placeholder="'请输入' + param.name"
+                      :placeholder="
+                        '请输入 ' + param.name + (param.type ? `（${param.type}）` : '')
+                      "
                       :class="{
                         'required-input':
                           param.required &&
@@ -486,10 +494,7 @@
     }
     if (typeof result === 'object') {
       // 如果是标准的接口响应格式 {code, message, data}
-      if (
-        Object.prototype.hasOwnProperty.call(result, 'code') &&
-        Object.prototype.hasOwnProperty.call(result, 'message')
-      ) {
+      if (Object.hasOwn(result, 'code') && Object.hasOwn(result, 'message')) {
         const formatted = {
           状态码: result.code,
           消息: result.message,
@@ -539,18 +544,22 @@
 
 <style scoped>
   .mcp-tool-list {
-    width: 350px;
-    padding-right: 20px;
+    flex: 0 0 300px;
+    width: 300px;
+    padding-right: 16px;
   }
 
   .tool-test-content {
-    flex: 1;
-    padding-right: 24px;
-    padding-left: 24px;
+    flex: 1 1 auto;
+    min-width: 0;
+    padding-right: 20px;
+    padding-left: 20px;
   }
 
   .code-display-section {
-    width: 400px;
+    flex: 0 0 42%;
+    min-width: 460px;
+    max-width: 760px;
     padding-left: 20px;
     border-left: 1px solid #e8e8e8;
   }
@@ -664,6 +673,17 @@
     transition: all 0.3s ease;
   }
 
+  .tool-name {
+    display: block;
+    overflow: hidden;
+    font-size: 15px;
+    font-weight: 500;
+    line-height: 1.4;
+    color: var(--el-text-color-primary);
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+
   .tool-card:hover {
     background: linear-gradient(135deg, rgb(255 255 255 / 90%), rgb(240 249 255 / 90%));
     box-shadow: 0 4px 16px rgb(0 0 0 / 10%);
@@ -702,6 +722,24 @@
     border-radius: 16px;
     box-shadow: 0 6px 16px rgb(0 0 0 / 8%);
     transition: all 0.3s ease;
+  }
+
+  /* 工具参数：名称与输入框同一行，不换行 */
+  .tool-params-form :deep(.el-form-item__label) {
+    display: flex;
+    align-items: center;
+    font-size: 14px;
+    font-weight: 500;
+    line-height: 1.4;
+    word-break: break-all;
+  }
+
+  .tool-params-form :deep(.el-form-item) {
+    margin-bottom: 14px;
+  }
+
+  .tool-params-form :deep(.el-form-item__content) {
+    min-width: 0;
   }
 
   .config-params-card {
@@ -873,32 +911,32 @@
     min-width: 0;
   }
 
-  .config-params-section {
-    flex: 1;
-    min-width: 280px;
-    max-width: 350px;
-    padding-right: 20px;
-    margin-left: 20px;
-    border-right: 1px solid #e8e8e8;
+  .config-params-inline {
+    margin-bottom: 20px;
   }
 
-  .compact-form-item {
-    margin-bottom: 12px;
+  /* 模板配置：标签与输入框同行，标签字号加大 */
+  .config-params-form :deep(.el-form-item) {
+    margin-bottom: 16px;
   }
 
-  .compact-form-item :deep(.el-form-item__label) {
-    margin-bottom: 4px;
-    font-size: 13px;
-    line-height: 1.2;
+  .config-params-form :deep(.el-form-item:last-child) {
+    margin-bottom: 0;
   }
 
-  .compact-form-item :deep(.el-input__wrapper) {
-    min-height: 28px;
+  .config-params-form :deep(.el-form-item__label) {
+    overflow: hidden;
+    font-size: 15px;
+    font-weight: 600;
+    line-height: 32px;
+    color: var(--el-text-color-regular);
+    text-overflow: ellipsis;
+    white-space: nowrap;
   }
 
-  .compact-form-item :deep(.el-input__inner) {
-    padding: 4px 8px;
-    font-size: 13px;
+  .config-param-field {
+    width: 100%;
+    min-width: 0;
   }
 
   .config-params-card :deep(.el-card__body) {
@@ -916,8 +954,14 @@
 
   /* 响应式布局 */
   @media (width <= 1400px) {
+    .mcp-tool-list {
+      flex: 0 0 260px;
+      width: 260px;
+    }
+
     .code-display-section {
-      width: 350px;
+      flex: 0 0 40%;
+      min-width: 420px;
     }
   }
 
@@ -927,40 +971,38 @@
       gap: 16px;
     }
 
-    .main-params-section,
-    .config-params-section {
+    .main-params-section {
       flex: none;
       min-width: auto;
       max-width: none;
     }
 
     .mcp-tool-list {
-      width: 300px;
+      flex: 0 0 220px;
+      width: 220px;
     }
 
     .code-display-section {
-      width: 300px;
+      flex: 0 0 38%;
+      min-width: 380px;
     }
   }
 
   @media (width <= 992px) {
-    .flex {
+    .tool-test-layout {
       flex-direction: column;
     }
 
     .mcp-tool-list,
     .tool-test-content,
     .code-display-section {
+      flex: none;
       width: 100%;
+      min-width: 0;
+      max-width: none;
       padding: 0;
       margin-bottom: 20px;
       border: none;
-    }
-
-    .config-params-section {
-      padding-right: 0;
-      margin-left: 0;
-      border-right: none;
     }
   }
 </style>

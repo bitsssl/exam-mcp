@@ -9,12 +9,21 @@ import type {
   ScanResult,
   McpCategoryInfo,
   McpServiceInfo,
+  MarketplaceSubjectItem,
   ApiResponse
 } from '../types/marketplace'
 import { Page } from '@/types/page'
 
 export async function pageModules(params: Page) {
   const response = await api.post(`${apiPrefix}/marketplace/modules/page`, params)
+  return response.data
+}
+
+/**
+ * 获取广场科目分类列表（含各科目模块数，末尾为"未分类"）
+ */
+export async function listMarketplaceSubjects(): Promise<ApiResponse<MarketplaceSubjectItem[]>> {
+  const response = await api.get(`${apiPrefix}/marketplace/subjects`)
   return response.data
 }
 

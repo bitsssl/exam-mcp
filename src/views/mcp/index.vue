@@ -4,7 +4,7 @@
     <div class="page-header">
       <div class="header-content">
         <div class="service-page-intro">
-          <h1>MCP发布服务</h1>
+          <h1>已发布服务管理</h1>
           <p>管理已接入的 MCP 服务，查看运行状态并执行服务操作。</p>
         </div>
         <!-- 搜索和操作区域 -->
@@ -54,6 +54,17 @@
               <el-option label="运行中" value="running" />
               <el-option label="已停止" value="stopped" />
               <el-option label="错误" value="error" />
+            </el-select>
+
+            <el-select
+              v-model="pageQuery.condition.year"
+              placeholder="选择年份"
+              clearable
+              @clear="handleSearch"
+              @change="handleSearch"
+              class="filter-select"
+            >
+              <el-option v-for="y in yearOptions" :key="y" :label="`${y}年`" :value="y" />
             </el-select>
 
             <el-select
@@ -215,20 +226,6 @@
                   </el-icon>
                 </el-button>
               </el-tooltip>
-
-              <el-tooltip content="删除服务">
-                <el-button
-                  type="danger"
-                  circle
-                  size="small"
-                  @click.stop="handleUninstallService(service)"
-                  class="action-btn"
-                >
-                  <el-icon>
-                    <Delete />
-                  </el-icon>
-                </el-button>
-              </el-tooltip>
             </div>
           </div>
         </div>
@@ -236,8 +233,6 @@
         <div class="card-content">
           <div class="service-info">
             <h3 class="service-name">{{ service.name || '默认服务' }}</h3>
-            <p class="service-module">{{ service.module_name || '未命名模块' }}</p>
-            <p class="service-description">{{ service.description || '暂无描述' }}</p>
           </div>
 
           <div class="service-meta">
@@ -314,7 +309,7 @@
         <el-empty description="暂无MCP服务" :image-size="120">
           <template #description>
             <p class="empty-description">当前还没有接入的 MCP 服务实例</p>
-            <p class="empty-hint">如需浏览或发布服务模板，请前往“MCP发布服务”菜单</p>
+            <p class="empty-hint">如需浏览或发布服务模板，请前往“已发布服务管理”菜单</p>
           </template>
           <div class="empty-actions">
             <el-button @click="loadServices" size="large">
@@ -334,7 +329,7 @@
         <el-pagination
           :current-page="currentPage"
           :page-size="pageSize"
-          :page-sizes="[6, 9, 12, 15]"
+          :page-sizes="[10, 15, 20, 30]"
           :background="true"
           layout="total, sizes, prev, pager, next, jumper"
           :total="total"
@@ -412,13 +407,15 @@
         </el-form-item>
 
         <el-form-item label="代理转发" prop="proxy_enabled">
-          <el-switch
-            v-model="thirdPartyForm.proxy_enabled"
-            active-text="启用"
-            inactive-text="禁用"
-          />
-          <div class="form-tip">
-            <span>启用后将在本服务创建自定义代理路由，访问此路由会转发到第三方MCP服务</span>
+          <div class="switch-with-tip">
+            <el-switch
+              v-model="thirdPartyForm.proxy_enabled"
+              active-text="启用"
+              inactive-text="禁用"
+            />
+            <span class="switch-tip"
+              >（启用后创建自定义代理路由，访问该路由会转发到第三方 MCP 服务）</span
+            >
           </div>
         </el-form-item>
 
@@ -445,10 +442,6 @@
             <el-radio :label="false">私有</el-radio>
             <el-radio :label="true">公开</el-radio>
           </el-radio-group>
-          <div class="form-tip">
-            <span>私有：仅自己可见和使用</span><br />
-            <span>公开：所有用户可见和使用</span>
-          </div>
         </el-form-item>
       </el-form>
 
@@ -472,7 +465,6 @@
   import {
     VideoPlay,
     VideoPause,
-    Delete,
     Refresh,
     CopyDocument,
     Plus,
@@ -485,7 +477,6 @@
   import {
     startService,
     stopService,
-    uninstallService,
     getService,
     getModule,
     pageServices,
@@ -510,7 +501,7 @@
 
   // 分页相关状态
   const currentPage = ref(1)
-  const pageSize = ref(6)
+  const pageSize = ref(15)
   const total = ref(0)
 
   // 用户信息
@@ -584,9 +575,13 @@
       name: '',
       module_id: null,
       status: '',
-      user_id: null
+      user_id: null,
+      year: null
     }
   })
+
+  // 年份下拉选项（近 4 年）
+  const yearOptions = Array.from({ length: 4 }, (_, i) => new Date().getFullYear() - i)
 
   // 模块和用户数据用于下拉选择
   const modules = ref<{ id: number; name: string; description: string }[]>([])
@@ -662,7 +657,7 @@
         services.value = response.data.items || []
         total.value = response.data.total || 0
         currentPage.value = response.data.page || 1
-        pageSize.value = response.data.size || 10
+        pageSize.value = response.data.size || 15
       } else {
         services.value = []
         total.value = 0
@@ -727,48 +722,6 @@
         message: `停止服务失败: ${error.message || '未知错误'}`,
         type: 'error'
       })
-    }
-  }
-
-  // 删除服务
-  const handleUninstallService = async (service: McpServiceInfo) => {
-    // 阻止事件冒泡
-    event?.stopPropagation()
-
-    // 检查权限
-    if (!canManageService(service)) {
-      ElMessageBox.alert('您没有权限操作此服务，只有管理员或服务创建者才能操作。', '权限不足', {
-        type: 'warning'
-      })
-      return
-    }
-
-    try {
-      await ElMessageBox.confirm(
-        `确认要卸载服务 ${service.module_name || '未命名服务'} 吗？此操作不可恢复！`,
-        '警告',
-        {
-          confirmButtonText: '确认',
-          cancelButtonText: '取消',
-          type: 'warning'
-        }
-      )
-
-      await uninstallService(service.service_uuid)
-      ElNotification({
-        title: '成功',
-        message: '服务已成功卸载',
-        type: 'success'
-      })
-      loadServices()
-    } catch (error: any) {
-      if (error !== 'cancel') {
-        ElNotification({
-          title: '错误',
-          message: `卸载服务失败: ${error.message || '未知错误'}`,
-          type: 'error'
-        })
-      }
     }
   }
 
@@ -958,8 +911,6 @@
       minute: '2-digit'
     })
   }
-
-  // 截断URL显示
 
   // 处理分页大小变化
   const handleSizeChange = (newSize: number) => {
@@ -1519,29 +1470,6 @@
     text-shadow: 0 1px 2px rgb(21 101 192 / 10%);
   }
 
-  .service-module {
-    display: inline-block;
-    padding: 4px 12px;
-    margin: 0 0 10px;
-    font-size: 14px;
-    font-weight: 600;
-    color: #1976d2;
-    background: linear-gradient(135deg, rgb(25 118 210 / 10%) 0%, rgb(25 118 210 / 5%) 100%);
-    border: 1px solid rgb(25 118 210 / 20%);
-    border-radius: 12px;
-  }
-
-  .service-description {
-    display: -webkit-box;
-    margin: 0;
-    overflow: hidden;
-    font-size: 14px;
-    line-height: 1.6;
-    color: #546e7a;
-    -webkit-line-clamp: 2;
-    -webkit-box-orient: vertical;
-  }
-
   .service-meta {
     display: flex;
     flex-direction: column;
@@ -1839,6 +1767,20 @@
     color: #666;
   }
 
+  /* 启用开关与说明文字同一行，文字用括号包裹 */
+  .switch-with-tip {
+    display: flex;
+    gap: 6px;
+    align-items: center;
+    min-height: 32px;
+  }
+
+  .switch-tip {
+    font-size: 12px;
+    line-height: 1.4;
+    color: var(--el-text-color-secondary, #909399);
+  }
+
   .dialog-empty {
     padding: 60px 20px;
     text-align: center;
@@ -2004,7 +1946,6 @@
       color: #64b5f6;
     }
 
-    .service-description,
     .meta-value {
       color: #b3e5fc;
     }
@@ -2026,15 +1967,18 @@
 
   /* Use the app shell's neutral workspace, card, and control styling. */
   .mcp-services-container {
-    min-height: auto;
+    display: flex;
+    flex-direction: column;
+    min-height: 0;
     padding: 0;
     margin: 0;
     background: transparent;
   }
 
   .page-header {
-    padding: 16px 20px;
-    margin: 0 0 16px;
+    flex: 0 0 auto;
+    padding: 14px 18px;
+    margin: 0 0 12px;
     background: var(--el-bg-color);
     backdrop-filter: none;
     border: 1px solid var(--el-border-color-light);
@@ -2048,7 +1992,7 @@
 
   .header-content {
     flex-direction: column;
-    gap: 16px;
+    gap: 12px;
     align-items: stretch;
   }
 
@@ -2059,14 +2003,14 @@
 
   .service-page-intro h1 {
     margin: 0;
-    font-size: 20px;
+    font-size: 22px;
     font-weight: 600;
     color: var(--el-text-color-primary);
   }
 
   .service-page-intro p {
     margin: 5px 0 0;
-    font-size: 14px;
+    font-size: 15px;
     color: var(--el-text-color-secondary);
   }
 
@@ -2076,6 +2020,22 @@
     justify-content: flex-start;
     width: 100%;
     min-width: 0;
+  }
+
+  /* 宽屏时标题与搜索/按钮并排，节省纵向空间 */
+  @media (width >= 1400px) {
+    .header-content {
+      flex-flow: row wrap;
+      gap: 16px;
+      align-items: center;
+      justify-content: space-between;
+    }
+
+    .header-actions {
+      flex: 1 1 auto;
+      justify-content: flex-end;
+      width: auto;
+    }
   }
 
   .search-section {
@@ -2144,9 +2104,26 @@
   }
 
   .services-grid {
-    grid-template-columns: repeat(auto-fill, minmax(min(340px, 100%), 1fr));
+    flex: 1 1 auto;
+    grid-template-columns: repeat(auto-fill, minmax(min(300px, 100%), 1fr));
     gap: 16px;
-    margin-bottom: 20px;
+    align-content: start;
+    align-items: start;
+    min-height: 0;
+    margin-bottom: 12px;
+  }
+
+  /* 宽屏固定 5 列：10 个服务正好两行 */
+  @media (width >= 1600px) {
+    .services-grid {
+      grid-template-columns: repeat(5, minmax(0, 1fr));
+    }
+  }
+
+  @media (width >= 1200px) and (width <= 1599px) {
+    .services-grid {
+      grid-template-columns: repeat(4, minmax(0, 1fr));
+    }
   }
 
   .service-card {
@@ -2168,13 +2145,13 @@
 
   .card-header {
     min-height: auto;
-    padding: 16px;
+    padding: 14px 16px;
     background: var(--el-bg-color);
     border-bottom: 1px solid var(--el-border-color-lighter);
   }
 
   .status-section {
-    gap: 8px;
+    gap: 6px;
   }
 
   .status-indicator {
@@ -2198,37 +2175,77 @@
     padding: 16px;
   }
 
+  .service-info {
+    margin-bottom: 14px;
+  }
+
   .service-name {
-    font-size: 16px;
+    margin-bottom: 0;
+    font-size: 19px;
     font-weight: 600;
     color: var(--el-text-color-primary);
   }
 
-  .service-module {
-    color: var(--el-color-primary);
-  }
-
-  .service-description,
   .meta-value {
     color: var(--el-text-color-regular);
   }
 
+  .meta-label {
+    font-size: 12px;
+  }
+
+  .meta-value {
+    font-size: 15px;
+  }
+
+  .url-text {
+    font-size: 14px;
+  }
+
+  .status-indicator {
+    font-size: 13px;
+  }
+
+  .protocol-badge :deep(.el-tag) {
+    font-size: 12px;
+  }
+
   .service-meta {
-    border-top-color: var(--el-border-color-lighter);
+    gap: 14px;
+  }
+
+  .meta-row {
+    gap: 18px;
+  }
+
+  .meta-item {
+    gap: 5px;
   }
 
   .url-container {
+    padding: 10px 12px;
     background: var(--el-fill-color-lighter);
     border: 1px solid var(--el-border-color-light);
-    border-radius: 4px;
+    border-radius: 6px;
   }
 
   .url-text {
     color: var(--el-color-primary);
   }
 
+  /* 分页固定在内容区底部，不跟随最后一行卡片滚动 */
   .pagination-container {
-    padding: 12px 0 0;
+    position: sticky;
+    bottom: 0;
+    z-index: 20;
+    display: flex;
+    flex: 0 0 auto;
+    justify-content: center;
+    padding: 10px 16px;
+    margin-top: 12px;
+    background: var(--el-bg-color, #fff);
+    border-top: 1px solid var(--el-border-color-lighter, #ebeef5);
+    box-shadow: 0 -6px 16px rgb(0 0 0 / 6%);
   }
 
   @media (width <= 900px) {
@@ -2268,7 +2285,6 @@
     }
 
     .service-name,
-    .service-description,
     .meta-value {
       color: var(--el-text-color-primary);
     }

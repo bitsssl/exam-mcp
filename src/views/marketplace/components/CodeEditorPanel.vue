@@ -1,56 +1,62 @@
 <template>
-  <div class="code-editor-container">
-    <div v-if="!code" class="p-4">
-      <el-empty description="该模块暂无代码" />
-    </div>
-    <div v-else>
-      <div class="code-editor-header">
-        <h3 class="editor-title">模块代码</h3>
-        <div class="editor-actions">
-          <el-alert
-            v-if="!hasEditPermission"
-            type="warning"
-            :closable="false"
-            show-icon
-            title="您只能查看代码，没有编辑权限"
-            class="mr-4"
+  <!-- 全屏时挂到 body，避免被父级 transform / overflow 限制 -->
+  <Teleport to="body" :disabled="!isFullscreen">
+    <div class="code-editor-container" :class="{ 'is-fullscreen': isFullscreen }">
+      <div v-if="!code" class="p-4">
+        <el-empty description="该模块暂无代码" />
+      </div>
+      <div v-else class="code-editor-body">
+        <div class="code-editor-header">
+          <h3 class="editor-title">模块代码</h3>
+          <div class="editor-actions">
+            <el-alert
+              v-if="!hasEditPermission"
+              type="warning"
+              :closable="false"
+              show-icon
+              title="您只能查看代码，没有编辑权限"
+              class="mr-4"
+            />
+            <el-button
+              v-if="hasEditPermission && !isEditing"
+              type="primary"
+              size="small"
+              @click="isEditing = true"
+            >
+              修改代码
+            </el-button>
+            <el-button v-if="isEditing" size="small" @click="cancelEdit"> 取消修改 </el-button>
+            <el-button
+              v-if="isEditing"
+              type="primary"
+              size="small"
+              @click="$emit('save')"
+              :loading="saving"
+              :disabled="!hasCodeChanged"
+            >
+              保存修改
+            </el-button>
+            <el-button size="small" @click="isFullscreen = !isFullscreen">
+              {{ isFullscreen ? '退出全屏' : '全屏查看' }}
+            </el-button>
+          </div>
+        </div>
+        <div class="code-editor-wrapper">
+          <Codemirror
+            v-model="internalCode"
+            :extensions="extensions"
+            class="code-editor"
+            :indent-with-tab="true"
+            :tab-size="4"
+            @ready="handleEditorCreated"
+            style="height: 100%; overflow: auto"
+            :readonly="!hasEditPermission || !isEditing"
+            basic
           />
-          <el-button
-            type="primary"
-            size="small"
-            @click="$emit('format')"
-            :loading="saving"
-            v-if="hasEditPermission"
-          >
-            格式化代码
-          </el-button>
-          <el-button
-            type="primary"
-            size="small"
-            @click="$emit('save')"
-            :loading="saving"
-            :disabled="!hasCodeChanged"
-            v-if="hasEditPermission"
-          >
-            保存修改
-          </el-button>
         </div>
       </div>
-      <div class="code-editor-wrapper">
-        <Codemirror
-          v-model="internalCode"
-          :extensions="extensions"
-          class="code-editor"
-          :indent-with-tab="true"
-          :tab-size="4"
-          @ready="handleEditorCreated"
-          style="height: 100%; overflow: auto"
-          :readonly="!hasEditPermission"
-          basic
-        />
-      </div>
     </div>
-  </div>
+  </Teleport>
 </template>
 
 <script setup lang="ts">
@@ -81,8 +87,26 @@
   const emit = defineEmits<{
     (e: 'update:modelValue', value: string): void
     (e: 'save'): void
-    (e: 'format'): void
   }>()
+
+  // 编辑态：默认只读，点「修改代码」后进入可编辑
+  const isEditing = ref(false)
+  // 全屏查看
+  const isFullscreen = ref(false)
+
+  // 失去编辑权限时自动退出编辑态
+  watch(
+    () => props.hasEditPermission,
+    (value) => {
+      if (!value) isEditing.value = false
+    }
+  )
+
+  // 取消修改：还原为原始代码并退出编辑态
+  function cancelEdit() {
+    internalCode.value = props.originalCode || ''
+    isEditing.value = false
+  }
 
   // 创建内部的代码内容ref，用于双向绑定
   const internalCode = ref(props.modelValue || '')
@@ -225,6 +249,45 @@
     flex-direction: column;
     width: 100%;
     padding: 16px;
+  }
+
+  .code-editor-body {
+    display: flex;
+    flex-direction: column;
+    min-height: 0;
+  }
+
+  /* 全屏查看代码：真正铺满视口 */
+  .code-editor-container.is-fullscreen {
+    position: fixed;
+    inset: 0;
+    z-index: 3000;
+    box-sizing: border-box;
+    width: 100vw;
+    height: 100vh;
+    padding: 16px 20px 20px;
+    overflow: hidden;
+    background: #1e1e1e;
+  }
+
+  .code-editor-container.is-fullscreen .code-editor-body {
+    flex: 1;
+    min-height: 0;
+  }
+
+  .code-editor-container.is-fullscreen .code-editor-wrapper {
+    flex: 1;
+    height: auto;
+    min-height: 0;
+    margin-top: 12px;
+  }
+
+  .code-editor-container.is-fullscreen .code-editor {
+    height: 100%;
+  }
+
+  .code-editor-container.is-fullscreen .editor-title {
+    color: #fff;
   }
 
   .code-editor-wrapper {

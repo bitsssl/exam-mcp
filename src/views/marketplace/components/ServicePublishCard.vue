@@ -113,33 +113,9 @@
           </template>
         </el-table-column>
         <el-table-column prop="created_at" label="创建时间" width="120" />
-        <el-table-column label="操作" width="310">
+        <el-table-column label="操作" width="180">
           <template #default="scope">
             <div v-if="scope.row.can_edit">
-              <el-button
-                v-if="scope.row.status === 'running'"
-                type="info"
-                size="small"
-                @click="$emit('stop-service', scope.row.service_uuid)"
-              >
-                停止
-              </el-button>
-              <el-button
-                v-else-if="scope.row.status === 'stopped'"
-                type="success"
-                size="small"
-                @click="$emit('start-service', scope.row.service_uuid)"
-              >
-                启动
-              </el-button>
-              <el-button
-                v-else-if="scope.row.status === 'error'"
-                type="warning"
-                size="small"
-                @click="$emit('start-service', scope.row.service_uuid)"
-              >
-                重启
-              </el-button>
               <el-button
                 type="primary"
                 size="small"
@@ -157,13 +133,6 @@
               >
                 密钥
               </el-button>
-              <el-button
-                type="danger"
-                size="small"
-                @click="$emit('uninstall-service', services[0].service_uuid)"
-              >
-                卸载
-              </el-button>
             </div>
           </template>
         </el-table-column>
@@ -175,12 +144,10 @@
 <script setup lang="ts">
   import { DocumentCopy, Connection } from '@element-plus/icons-vue'
   import { ElMessage } from 'element-plus'
+  import type { McpServiceInfo } from '../../../types/marketplace'
   import { ref } from 'vue'
   import { copyTextToClipboard } from '../../../utils/copy'
-  import type { McpServiceInfo } from '../../../types/marketplace'
 
-  // props/emit 在模板中使用（services/loadingServices 等），保留注册；
-  // 脚本内无绑定引用，故为裸调用
   defineProps<{
     services: McpServiceInfo[]
     loadingServices: boolean
@@ -188,9 +155,6 @@
 
   defineEmits<{
     (e: 'publish'): void
-    (e: 'stop-service', serviceUuid: string): void
-    (e: 'start-service', serviceUuid: string): void
-    (e: 'uninstall-service', serviceUuid: string): void
     (e: 'view-params', service: McpServiceInfo): void
     (e: 'manage-auth', service: McpServiceInfo): void
   }>()

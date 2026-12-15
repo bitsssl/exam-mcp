@@ -26,9 +26,6 @@
                 :services="services"
                 :loading-services="loadingServices"
                 @publish="handlePublishService"
-                @stop-service="handleStopService"
-                @start-service="handleStartService"
-                @uninstall-service="handleUninstallService"
                 @view-params="viewServiceParams"
                 @manage-auth="handleManageAuth"
               />
@@ -44,7 +41,7 @@
                     <span style="padding-left: 24px">模板详情</span>
                   </template>
                   <div class="tab-content">
-                    <ServiceDetailsPanel :moduleInfo="moduleInfo" />
+                    <ServiceDetailsPanel :moduleInfo="moduleInfo" :tools="moduleTools" />
                   </div>
                 </el-tab-pane>
 
@@ -62,6 +59,19 @@
                   </div>
                 </el-tab-pane>
 
+                <el-tab-pane name="mcp-access">
+                  <template #label>
+                    <span>MCP 接入</span>
+                  </template>
+                  <div class="tab-content">
+                    <McpAccessPanel
+                      :services="services"
+                      :tools="moduleTools"
+                      :moduleName="moduleInfo.name"
+                    />
+                  </div>
+                </el-tab-pane>
+
                 <el-tab-pane name="code-edit">
                   <template #label>
                     <span style="padding-right: 24px">代码查看/编辑</span>
@@ -74,7 +84,6 @@
                       :saving="saving"
                       :code="!!moduleInfo.code"
                       @save="saveModuleCode"
-                      @format="formatPythonCode"
                     />
                   </div>
                 </el-tab-pane>
@@ -89,13 +98,13 @@
     <el-dialog
       v-model="editDialogVisible"
       title="编辑MCP模板"
-      width="60%"
+      width="72%"
       :destroy-on-close="true"
       class="edit-dialog"
     >
       <McpServiceForm
         v-model="editForm"
-        :categories="categories"
+        :subjects="subjects"
         :isSubmitting="updating"
         ref="editFormRef"
       >
@@ -355,11 +364,8 @@
     getModuleTools,
     updateModule,
     publishModule,
-    stopService,
-    startService,
-    uninstallService,
     testModuleFunction,
-    listGroup,
+    listMarketplaceSubjects,
     deleteModule,
     getService
   } from '../../api/marketplace'
@@ -369,7 +375,7 @@
     McpModuleInfo,
     McpToolInfo,
     McpServiceInfo,
-    McpCategoryInfo
+    MarketplaceSubjectItem
   } from '../../types/marketplace'
 
   // 引入拆分的组件
@@ -377,6 +383,7 @@
   import ServicePublishCard from './components/ServicePublishCard.vue'
   import ServiceDetailsPanel from './components/McpTemplateDetailsPanel.vue'
   import ToolTestPanel from './components/ToolTestPanel.vue'
+  import McpAccessPanel from './components/McpAccessPanel.vue'
   import CodeEditorPanel from './components/CodeEditorPanel.vue'
   import McpServiceForm from './components/McpTemplateForm.vue'
   import ServiceParamsManager from '../../components/ServiceParamsManager.vue'
@@ -400,7 +407,7 @@
   // 添加编辑相关的变量
   const editDialogVisible = ref(false)
   const updating = ref(false)
-  const categories = ref<McpCategoryInfo[]>([])
+  const subjects = ref<MarketplaceSubjectItem[]>([])
   const editFormRef = ref<any>()
   const editForm = ref<{
     name: string
@@ -409,11 +416,13 @@
     author: string
     version: string
     tags: string[]
-    category_id: number | null
+    subject_id: number | null
     code: string
     is_public: boolean
     markdown_docs: string
     config_schema?: string
+    llm_model?: string
+    llm_api_key?: string
   }>({
     name: '',
     description: '',
@@ -421,11 +430,13 @@
     author: '',
     version: '',
     tags: [],
-    category_id: null,
+    subject_id: null,
     code: '',
     is_public: true,
     markdown_docs: '',
-    config_schema: ''
+    config_schema: '',
+    llm_model: 'qwen-plus',
+    llm_api_key: ''
   })
 
   // 当前用户信息
@@ -457,8 +468,6 @@
     })
     return canEdit
   })
-
-  // 配置参数相关
 
   // 服务发布相关
   const publishDialogVisible = ref(false)
@@ -610,12 +619,6 @@
     }
   }
 
-  // 格式化Python代码
-  function formatPythonCode() {
-    // 这里实现代码格式化逻辑，可以使用工具或者API
-    ElMessage.info('代码格式化功能尚未实现')
-  }
-
   // 返回列表页
   function goBack() {
     router.push('/marketplace')
@@ -687,72 +690,20 @@
     }
   }
 
-  // 停止服务
-  const handleStopService = async (serviceUuid: string) => {
+  // 加载科目列表
+  async function loadSubjects() {
     try {
-      ElMessage.info({ message: '正在停止服务...', duration: 0 })
-      await stopService(serviceUuid)
-      ElMessage.closeAll()
-      ElMessage.success('服务已停止')
-      await loadServices()
-    } catch (error: any) {
-      ElMessage.closeAll()
-      ElMessage.error(`停止服务失败: ${error.message || '未知错误'}`)
-    }
-  }
-
-  // 启动服务
-  const handleStartService = async (serviceUuid: string) => {
-    try {
-      ElMessage.info({ message: '正在启动服务...', duration: 0 })
-      await startService(serviceUuid)
-      ElMessage.closeAll()
-      ElMessage.success('服务已启动')
-      await loadServices()
-    } catch (error: any) {
-      ElMessage.closeAll()
-      ElMessage.error(`启动服务失败: ${error.message || '未知错误'}`)
-    }
-  }
-
-  // 卸载服务
-  const handleUninstallService = async (serviceUuid: string) => {
-    try {
-      // 弹出确认框
-      await ElMessageBox.confirm('确定要卸载此服务吗？卸载后将无法恢复。', '确认卸载', {
-        confirmButtonText: '确认卸载',
-        cancelButtonText: '取消',
-        type: 'warning'
-      })
-
-      ElMessage.info({ message: '正在卸载服务...', duration: 0 })
-      await uninstallService(serviceUuid)
-      ElMessage.closeAll()
-      ElMessage.success('服务已卸载')
-      // 重新加载服务列表
-      await loadServices()
-    } catch (error: any) {
-      ElMessage.closeAll()
-      if (error !== 'cancel') {
-        ElMessage.error(`卸载服务失败: ${error.message || '未知错误'}`)
-      }
-    }
-  }
-
-  // 加载分类列表
-  async function loadCategories() {
-    try {
-      const response = await listGroup()
+      const response = await listMarketplaceSubjects()
       if (response && response.data) {
-        categories.value = response.data
+        subjects.value = response.data
       } else {
-        categories.value = []
+        subjects.value = []
       }
     } catch (error) {
-      console.error('加载分类失败', error)
+      console.error('加载科目失败', error)
       ElNotification({
         title: '错误',
-        message: '加载MCP分类列表失败',
+        message: '加载科目列表失败',
         type: 'error'
       })
     }
@@ -768,8 +719,8 @@
       return
     }
 
-    // 加载分类数据
-    loadCategories()
+    // 加载科目数据
+    loadSubjects()
     // 处理tags，确保是数组
     let tagsArray: string[] = []
     if (typeof moduleInfo.value.tags === 'string') {
@@ -803,13 +754,15 @@
       author: moduleInfo.value.author || '',
       version: moduleInfo.value.version || '',
       tags: tagsArray,
-      category_id: moduleInfo.value.category_id || null,
+      subject_id: moduleInfo.value.subject_id || null,
       code: moduleInfo.value.code || '',
       is_public: moduleInfo.value.is_public === false ? false : true,
       markdown_docs: moduleInfo.value.markdown_docs || '',
       config_schema: moduleInfo.value.config_schema
         ? JSON.stringify(moduleInfo.value.config_schema, null, 2)
-        : ''
+        : '',
+      llm_model: (moduleInfo.value as any).llm_model || 'qwen-plus',
+      llm_api_key: (moduleInfo.value as any).llm_api_key || ''
     }
     console.log('editForm', editForm.value)
 
@@ -833,7 +786,7 @@
         author: editForm.value.author,
         version: editForm.value.version,
         tags: tagsStr,
-        category_id: editForm.value.category_id || undefined,
+        subject_id: editForm.value.subject_id || undefined,
         code: editForm.value.code,
         is_public: Boolean(editForm.value.is_public),
         markdown_docs: editForm.value.markdown_docs,
@@ -921,14 +874,6 @@
       ElMessage.error('获取服务参数失败')
     }
   }
-
-  // 获取参数显示名称
-
-  // 获取参数描述
-
-  // 获取参数类型
-
-  // 获取参数占位符
 
   // 更新服务参数表单
   const updateServiceParamsForm = (newParams: Record<string, any>) => {
@@ -1030,16 +975,16 @@
   }
 
   .module-info-section {
-    flex: 2;
+    flex: 3;
 
-    /* 占据2/5的宽度 */
+    /* 占据3/5的宽度 */
     min-height: 330px;
   }
 
   .service-publish-section {
-    flex: 3;
+    flex: 2;
 
-    /* 占据3/5的宽度 */
+    /* 占据2/5的宽度 */
     min-height: 330px;
   }
 
@@ -1095,7 +1040,7 @@
     padding: 0 24px;
     margin: 8px 4px;
     overflow: hidden;
-    font-size: 15px;
+    font-size: 16px;
     font-weight: 500;
     line-height: 56px;
     color: #64748b;

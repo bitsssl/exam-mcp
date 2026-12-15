@@ -21,3 +21,32 @@
 <script setup lang="ts">
   // 组件逻辑
 </script>
+
+<style scoped>
+  .action-search-container {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 16px;
+    align-items: center;
+    justify-content: space-between;
+  }
+
+  .search-form {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 12px;
+    align-items: center;
+  }
+
+  .action-buttons {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 12px;
+    align-items: center;
+  }
+
+  /* 由 flex gap 统一控制间距，去掉 Element Plus 相邻按钮的默认外边距 */
+  .action-buttons :deep(.el-button + .el-button) {
+    margin-left: 0;
+  }
+</style>
