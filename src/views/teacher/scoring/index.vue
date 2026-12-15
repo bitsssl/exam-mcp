@@ -4,7 +4,7 @@
       <template #header>
         <div class="page-header">
           <h2>科目管理</h2>
-          <el-button type="primary" @click="openCreateDialog">
+          <el-button v-if="isAdmin" type="primary" @click="openCreateDialog">
             <el-icon><Plus /></el-icon>
             新增科目
           </el-button>
@@ -33,7 +33,7 @@
           <div class="subject-remark" :title="subject.remark || '暂无备注'">{{
             subject.remark || '暂无备注'
           }}</div>
-          <div class="subject-actions">
+          <div v-if="isAdmin" class="subject-actions">
             <el-button link type="primary" @click.stop="openEditDialog(subject)">编辑</el-button>
             <el-button type="danger" @click.stop="confirmDeleteSubject(subject)"> 删除 </el-button>
           </div>
@@ -98,6 +98,7 @@
   import { computed, onMounted, reactive, ref, watch } from 'vue'
   import { ElMessage, ElMessageBox, FormInstance, FormRules } from 'element-plus'
   import { Plus, Search } from '@element-plus/icons-vue'
+  import { useUserStore } from '@/store/modules/user'
   import {
     createSubject,
     deleteSubject,
@@ -109,6 +110,15 @@
   defineOptions({
     name: 'TeacherScoring'
   })
+
+  const userStore = useUserStore()
+  const isAdmin = computed(() =>
+    Boolean(
+      userStore.info.isAdmin ||
+        userStore.info.roles?.includes('R_ADMIN') ||
+        userStore.info.roles?.includes('R_SUPER')
+    )
+  )
 
   const loading = ref(false)
   const submitting = ref(false)

@@ -7,19 +7,6 @@ export async function login(username: string, password: string) {
   return response.data
 }
 
-// 教师注册
-export async function registerTeacher(userData: {
-  username: string
-  password: string
-  confirm_password: string
-  fullname?: string
-  phone?: string
-  email?: string
-}) {
-  const response = await api.post(`${apiPrefix}/auth/register`, userData)
-  return response.data
-}
-
 // 用户登出
 export async function logout() {
   const response = await api.post(`${apiPrefix}/auth/logout`)
@@ -96,16 +83,6 @@ export async function updateUser(
 // 删除用户 (仅管理员)
 export async function deleteUser(userId: number) {
   const response = await api.delete(`${apiPrefix}/auth/users/${userId}`)
-  return response.data
-}
-
-// 导入平台用户 (仅管理员)
-export async function importPlatformUser(importData: {
-  platform_type: string
-  authorization: string
-  tenant_ids?: number[]
-}) {
-  const response = await api.post(`${apiPrefix}/auth/import-platform-user`, importData)
   return response.data
 }
 

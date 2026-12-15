@@ -23,12 +23,6 @@
             </el-icon>
             新增用户
           </el-button>
-          <el-button type="success" @click="handleImportUser" class="action-btn success-btn">
-            <el-icon>
-              <Download />
-            </el-icon>
-            导入用户
-          </el-button>
         </div>
       </div>
     </div>
@@ -284,59 +278,6 @@
       </template>
     </el-dialog>
 
-    <!-- 导入用户对话框 -->
-    <el-dialog v-model="importDialogVisible" title="导入用户" width="500px" class="modern-dialog">
-      <el-form
-        ref="importFormRef"
-        :model="importForm"
-        :rules="importRules"
-        label-width="100px"
-        class="modern-form"
-      >
-        <el-form-item label="平台类型" prop="platform_type">
-          <el-select
-            v-model="importForm.platform_type"
-            style="width: 100%"
-            placeholder="请选择平台类型"
-          >
-            <el-option label="E-GOVA KB" value="egovakb" />
-          </el-select>
-        </el-form-item>
-        <el-form-item label="认证信息" prop="authorization">
-          <el-input
-            v-model="importForm.authorization"
-            type="password"
-            show-password
-            placeholder="请输入认证Token"
-          />
-        </el-form-item>
-        <el-form-item label="所属租户" prop="tenant_ids">
-          <el-select
-            v-model="importForm.tenant_ids"
-            multiple
-            collapse-tags
-            style="width: 100%"
-            placeholder="请选择所属租户"
-          >
-            <el-option
-              v-for="tenant in tenants"
-              :key="tenant.id"
-              :label="tenant.name"
-              :value="tenant.id"
-            />
-          </el-select>
-        </el-form-item>
-      </el-form>
-      <template #footer>
-        <div class="dialog-footer">
-          <el-button @click="importDialogVisible = false" class="cancel-btn">取消</el-button>
-          <el-button type="primary" @click="importUser" :loading="importLoading" class="save-btn">
-            导入
-          </el-button>
-        </div>
-      </template>
-    </el-dialog>
-
     <!-- 修改密码对话框 -->
     <el-dialog v-model="passwordDialogVisible" title="修改密码" width="500px" class="modern-dialog">
       <el-form
@@ -378,15 +319,8 @@
 <script lang="ts" setup>
   import { ref, reactive, onMounted } from 'vue'
   import { ElMessage, ElMessageBox, FormInstance } from 'element-plus'
-  import { Plus, Download, User, List, Edit, Key, Delete } from '@element-plus/icons-vue'
-  import {
-    getAllUsers,
-    createUser,
-    updateUser,
-    deleteUser,
-    getAllTenants,
-    importPlatformUser
-  } from '@/api/platform-auth'
+  import { Plus, User, List, Edit, Key, Delete } from '@element-plus/icons-vue'
+  import { getAllUsers, createUser, updateUser, deleteUser } from '@/api/platform-auth'
   import {
     getSubjects,
     getTeacherSubjectAssignments,
@@ -397,9 +331,7 @@
   // 状态
   const loading = ref(false)
   const users = ref<any[]>([])
-  const tenants = ref<any[]>([])
   const dialogVisible = ref(false)
-  const importDialogVisible = ref(false)
   const passwordDialogVisible = ref(false)
   const subjectAssignmentVisible = ref(false)
   const subjectsLoading = ref(false)
@@ -409,7 +341,6 @@
   const assignedTeacher = ref<any>(null)
   const isEdit = ref(false)
   const saveLoading = ref(false)
-  const importLoading = ref(false)
   const passwordLoading = ref(false)
   const currentUser = reactive<any>({
     user_id: null,
@@ -451,14 +382,6 @@
     password: ''
   })
 
-  // 导入表单
-  const importFormRef = ref<FormInstance>()
-  const importForm = reactive({
-    platform_type: 'egovakb',
-    authorization: '',
-    tenant_ids: [] as number[]
-  })
-
   // 验证规则
   const userRules = {
     username: [
@@ -493,15 +416,9 @@
     ]
   }
 
-  // 导入验证规则
-  const importRules = {
-    platform_type: [{ required: true, message: '请选择平台类型', trigger: 'change' }],
-    authorization: [{ required: true, message: '请输入认证信息', trigger: 'blur' }]
-  }
-
   // 初始化
   onMounted(async () => {
-    await Promise.all([fetchUsers(), fetchTenants()])
+    await fetchUsers()
   })
 
   // 获取所有用户
@@ -515,16 +432,6 @@
       ElMessage.error('获取用户列表失败: ' + (error.message || '未知错误'))
     } finally {
       loading.value = false
-    }
-  }
-
-  // 获取所有租户
-  const fetchTenants = async () => {
-    try {
-      const data = await getAllTenants()
-      tenants.value = data.data
-    } catch {
-      ElMessage.error('获取租户列表失败')
     }
   }
 
@@ -733,47 +640,6 @@
       }
     } finally {
       passwordLoading.value = false
-    }
-  }
-
-  // 导入用户
-  const handleImportUser = () => {
-    importForm.platform_type = 'egovakb'
-    importForm.authorization = ''
-    importForm.tenant_ids = []
-    importDialogVisible.value = true
-  }
-
-  // 执行导入
-  const importUser = async () => {
-    if (!importFormRef.value) return
-
-    try {
-      await importFormRef.value.validate()
-
-      importLoading.value = true
-
-      const data = await importPlatformUser({
-        platform_type: importForm.platform_type,
-        authorization: importForm.authorization,
-        tenant_ids: importForm.tenant_ids
-      })
-
-      if (data.code === 0 || data.code === 200) {
-        ElMessage.success(data.message || '导入成功')
-        importDialogVisible.value = false
-        await fetchUsers()
-      } else {
-        ElMessage.error(data.message || '导入失败')
-      }
-    } catch (error: any) {
-      if (error.response) {
-        ElMessage.error(error.response.data.error || '导入失败')
-      } else {
-        ElMessage.error('导入失败: ' + (error.message || '未知错误'))
-      }
-    } finally {
-      importLoading.value = false
     }
   }
 </script>

@@ -49,20 +49,3 @@ export async function fetchGetUserInfo(): Promise<Api.Auth.UserInfo> {
     status: user.status || 'enabled'
   } as Api.Auth.UserInfo
 }
-
-export async function fetchRegister(params: {
-  username: string
-  password: string
-  confirm_password: string
-  fullname?: string
-  phone?: string
-  email?: string
-}) {
-  const response = await api.post<BackendResponse<BackendUser>>(
-    `${apiPrefix}/auth/register`,
-    params
-  )
-  const body = response.data
-  if (body.code !== 0) throw new Error(body.message || '注册失败')
-  return body.data
-}
