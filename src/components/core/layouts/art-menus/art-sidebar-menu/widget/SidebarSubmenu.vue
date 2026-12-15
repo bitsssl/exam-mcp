@@ -16,7 +16,9 @@
         </div>
         <span
           class="menu-name"
-          :class="{ 'grading-workbench-menu-name': isGradingWorkbench || isScoringWorkbenchRoot(item) }"
+          :class="{
+            'grading-workbench-menu-name': isGradingWorkbench || isScoringWorkbenchRoot(item)
+          }"
         >
           {{ formatMenuTitle(item.meta.title) }}
         </span>
@@ -56,7 +58,9 @@
       <template #title>
         <span
           class="menu-name"
-          :class="{ 'grading-workbench-menu-name': isGradingWorkbench || isScoringWorkbenchRoot(item) }"
+          :class="{
+            'grading-workbench-menu-name': isGradingWorkbench || isScoringWorkbenchRoot(item)
+          }"
         >
           {{ formatMenuTitle(item.meta.title) }}
         </span>

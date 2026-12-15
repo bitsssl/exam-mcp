@@ -695,7 +695,6 @@
   import {
     getCandidateAssignments,
     getGradingStandardVersions,
-    getGradingTemplates,
     getLocalGradingRecords,
     getLocalPackage as getLocalPackageRegistration,
     gradeBatchWithMcp,
@@ -706,11 +705,9 @@
     type BatchGradingTarget,
     type CandidateAssignmentRecord,
     type ExamGradingStandard,
-    type ExamGradingTemplate,
     type GradingPayload,
     type GradingResult,
     type GradingStandardItem,
-    type GradingTemplateItem,
     type LocalGradingRecordItem,
     type StudentQuestionJson,
     type StudentSubQuestionJson
@@ -840,7 +837,6 @@
   const gradingStandardVersions = ref<ExamGradingStandard[]>([])
   // 版本列表未返回结构快照字段时的兜底：最新标准的快照（latest 接口确认返回快照）
   const latestStructureFallback = ref<Record<string, any> | null>(null)
-  const gradingTemplates = ref<ExamGradingTemplate[]>([])
   const standardLoading = ref(false)
   const standardLoadError = ref('')
   const selectedStandardId = ref<string | undefined>()
@@ -1068,11 +1064,27 @@
     if (keys.length && Number.isInteger(topicNo) && topicNo >= 1) {
       return allBatchTargetViews.value.filter((target) => target.topicIndex === topicNo - 1)
     }
-    if (keys.length) {
-      batchTargetsResolveFailed.value = true
-    }
+    // 定位失败提示由下方 watch 置位（computed 内不允许副作用）
     return []
   })
+  // targets 键存在、未走大题兜底且结果为空时提示（副作用从 computed 移出）
+  watch(
+    batchTargetViews,
+    (views) => {
+      if (!isBatchMode.value || !localPackage.value) return
+      const keys = String(route.query.targets || '')
+        .split(',')
+        .map((item) => item.trim())
+        .filter(Boolean)
+      if (!keys.length) return
+      const topicNo = Number(route.query.topic)
+      if (Number.isInteger(topicNo) && topicNo >= 1) return
+      if (!views.length) {
+        batchTargetsResolveFailed.value = true
+      }
+    },
+    { immediate: true }
+  )
   type QuestionScoreSource =
     | Pick<StudentQuestionJson, 'question' | 'answer' | 'score'>
     | Pick<StudentSubQuestionJson, 'question' | 'answer' | 'score'>
@@ -1327,14 +1339,6 @@
     standardOptions.value.find((option) => option.value === selectedStandardId.value)
   )
   const selectedStandardItem = computed(() => selectedStandardOption.value?.version.item || null)
-  const templateOptions = computed(() =>
-    gradingTemplates.value.map((template) => ({
-      value: template.template_id,
-      label: `${template.template_name} / ${template.template_items?.length || 0}题 / ${template.created_at || ''}`,
-      template
-    }))
-  )
-  const selectedTemplate = computed(() => null)
   const paperQuestionNos = computed(() => {
     // 按大题维度统计最大小题数：大包按需加载（studentsMeta）模式下，未加载
     // 完整解析树的占位考生与已加载考生混在同一列表中，对仅含 1 道小题的大题，
@@ -1378,7 +1382,6 @@
       })
     return values
   })
-  const selectedTemplateItemMap = computed(() => new Map<string, GradingTemplateItem>())
 
   const trialStudentNos = computed(() => {
     const selected = selectedTrialStudentNos.value.length
@@ -2632,11 +2635,6 @@
     return hasScore ? normalizeScoreValue(total) : null
   }
 
-  const getRecordTemplateId = (record: LocalGradingRecordItem) => {
-    const id = Number(record.template_id || 0)
-    return Number.isFinite(id) && id > 0 ? id : undefined
-  }
-
   const findStandardOptionFromTrialRecord = (record: LocalGradingRecordItem, questionNo: string) =>
     getStandardOptionsForQuestion(questionNo).find(
       (option) =>
@@ -2784,21 +2782,6 @@
     router.back()
   }
 
-  const getStudentQuestions = (student: LocalStudentAnswer) =>
-    getQuestionList(student.answer_json || null)
-
-  const getTemplateCriteriaSummaryForTemplate = (template: ExamGradingTemplate) =>
-    (template.template_items || [])
-      .map((item) => {
-        const standard = item.standard_item
-        const version = item.question_version_no || standard?.question_version_no || '-'
-        return `题号 ${item.question_no} / 本题V${version}
-参考答案：${standard?.reference_answer || '暂无'}
-评分标准：${standard?.grading_criteria || '暂无'}`
-      })
-      .join('\n\n')
-
-  const getTemplateCriteriaSummary = () => getPaperCriteriaSummary()
   const getPaperCriteriaSummary = () =>
     paperQuestionNos.value
       .map((questionNo) => {
@@ -3478,7 +3461,6 @@ ${maxScoreText}题目：${stem}
             const stageText = `并发评分进度${chunkLabel}：${questionCompleted}/${chunkQuestionTotal}${progress.failed_count ? `（失败 ${progress.failed_count}）` : ''}`
             batchProgressText.value = stageText
             const studentCompleted = Number((progress as any).completed_students ?? 0)
-            const studentTotal = Number((progress as any).total_students ?? 0) || chunkStudentCount
             notifyParentProgress(
               Math.min(completedStudentsOverall + studentCompleted, studentTotalCount),
               studentTotalCount,
@@ -3882,19 +3864,19 @@ ${maxScoreText}题目：${stem}
     display: flex;
     align-items: center;
     justify-content: center;
-    background: rgba(255, 255, 255, 0.92);
+    background: rgb(255 255 255 / 92%);
   }
 
   .auto-grading-card {
     display: flex;
     flex-direction: column;
-    align-items: center;
     gap: 12px;
+    align-items: center;
     padding: 40px 56px;
     background: #fff;
     border: 1px solid #e4e7ed;
     border-radius: 12px;
-    box-shadow: 0 8px 32px rgba(0, 0, 0, 0.08);
+    box-shadow: 0 8px 32px rgb(0 0 0 / 8%);
   }
 
   .auto-grading-icon {
@@ -3932,12 +3914,12 @@ ${maxScoreText}题目：${stem}
   }
 
   .grading-complete-note {
-    margin-top: 16px;
     padding: 14px 16px;
+    margin-top: 16px;
+    color: #1d4ed8;
+    background: #eff6ff;
     border: 1px solid #bfdbfe;
     border-radius: 10px;
-    background: #eff6ff;
-    color: #1d4ed8;
   }
 
   .grading-layout.has-single-result {
@@ -3948,10 +3930,10 @@ ${maxScoreText}题目：${stem}
   .grading-pane {
     min-height: 560px;
     padding: 14px;
+    overflow: auto;
+    background: #fff;
     border: 0;
     border-radius: 8px;
-    background: #ffffff;
-    overflow: auto;
   }
 
   .source-pane {
@@ -3968,26 +3950,26 @@ ${maxScoreText}题目：${stem}
     flex-wrap: wrap;
     gap: 8px 14px;
     margin-bottom: 10px;
-    color: #64748b;
     font-size: 13px;
+    color: #64748b;
   }
 
   /* 多选 MCP：每个服务的评阅结果独立成块 */
   .result-block {
     padding: 12px;
     margin-bottom: 12px;
+    background: #f8fafc;
     border: 1px solid #e2e8f0;
     border-radius: 8px;
-    background: #f8fafc;
   }
 
   .merged-total {
     padding: 10px 12px;
     margin-bottom: 12px;
+    color: #1d4ed8;
+    background: #eff6ff;
     border: 1px solid #bfdbfe;
     border-radius: 8px;
-    background: #eff6ff;
-    color: #1d4ed8;
   }
 
   .result-block .result-json {
@@ -3997,90 +3979,90 @@ ${maxScoreText}题目：${stem}
   .result-json {
     min-height: 420px;
     max-height: 68vh;
-    margin: 0;
     padding: 12px;
+    margin: 0;
     overflow: auto;
-    border: 1px solid #e5e7eb;
-    border-radius: 8px;
-    background: #0f172a;
-    color: #e2e8f0;
     font-size: 13px;
     line-height: 1.6;
-    white-space: pre-wrap;
+    color: #e2e8f0;
     word-break: break-word;
+    white-space: pre-wrap;
+    background: #0f172a;
+    border: 1px solid #e5e7eb;
+    border-radius: 8px;
   }
 
   .question-grading-result {
-    margin-top: 14px;
     padding: 12px 14px;
+    margin-top: 14px;
+    background: #f4f9ff;
     border: 1px solid #c6e2ff;
     border-radius: 8px;
-    background: #f4f9ff;
   }
 
   .question-grading-result-head {
     display: flex;
+    gap: 12px;
     align-items: center;
     justify-content: space-between;
-    gap: 12px;
-    color: #1f2937;
     font-size: 14px;
+    color: #1f2937;
   }
 
   .question-grading-result-head span {
-    color: #2563eb;
     font-weight: 600;
+    color: #2563eb;
   }
 
   .question-grading-result-comment {
     margin-top: 8px;
-    color: #475569;
     font-size: 13px;
     line-height: 1.6;
-    white-space: pre-wrap;
+    color: #475569;
     word-break: break-word;
+    white-space: pre-wrap;
   }
 
   .pane-heading {
     display: flex;
+    gap: 12px;
     align-items: center;
     justify-content: space-between;
-    gap: 12px;
     margin-bottom: 12px;
   }
 
   .pane-title {
-    color: #111827;
     font-size: 16px;
     font-weight: 600;
+    color: #111827;
   }
 
   .trial-workbench {
-    margin-bottom: 14px;
     padding: 12px;
+    margin-bottom: 14px;
+    background: #fffaf0;
     border: 1px solid #f3d19e;
     border-radius: 8px;
-    background: #fffaf0;
   }
 
   .trial-workbench-head {
     display: flex;
+    gap: 12px;
     align-items: flex-start;
     justify-content: space-between;
-    gap: 12px;
     margin-bottom: 12px;
   }
 
   .trial-title {
-    color: #111827;
     font-size: 15px;
     font-weight: 700;
+    color: #111827;
   }
 
   .trial-subtitle {
     margin-top: 4px;
-    color: #64748b;
     font-size: 13px;
+    color: #64748b;
   }
 
   .trial-alert {
@@ -4097,9 +4079,9 @@ ${maxScoreText}题目：${stem}
     display: flex;
     flex-direction: column;
     gap: 6px;
-    color: #374151;
     font-size: 13px;
     font-weight: 600;
+    color: #374151;
   }
 
   .full-width {
@@ -4107,20 +4089,20 @@ ${maxScoreText}题目：${stem}
   }
 
   .readonly-student-list {
-    min-height: 32px;
     display: flex;
     flex-wrap: wrap;
-    align-items: center;
     gap: 6px;
+    align-items: center;
+    min-height: 32px;
     padding: 5px 8px;
+    background: #f8fafc;
     border: 1px solid #dcdfe6;
     border-radius: 6px;
-    background: #f8fafc;
   }
 
   .readonly-empty {
-    color: #94a3b8;
     font-size: 13px;
+    color: #94a3b8;
   }
 
   .batch-trial-workbench {
@@ -4134,17 +4116,17 @@ ${maxScoreText}题目：${stem}
   .batch-standard-heading {
     display: flex;
     flex-wrap: wrap;
-    align-items: baseline;
     gap: 4px;
+    align-items: baseline;
     margin-top: 14px;
-    color: #111827;
     font-size: 13px;
     font-weight: 700;
+    color: #111827;
   }
 
   .batch-standard-count {
-    color: #64748b;
     font-weight: 600;
+    color: #64748b;
   }
 
   .batch-standard-list {
@@ -4160,9 +4142,9 @@ ${maxScoreText}题目：${stem}
     gap: 12px;
     align-items: center;
     padding: 10px;
+    background: #fff;
     border: 1px solid #e5e7eb;
     border-radius: 8px;
-    background: #ffffff;
   }
 
   .batch-standard-main {
@@ -4172,10 +4154,10 @@ ${maxScoreText}题目：${stem}
   .batch-standard-title {
     display: flex;
     flex-wrap: wrap;
-    align-items: center;
     gap: 8px;
-    color: #111827;
+    align-items: center;
     font-size: 13px;
+    color: #111827;
   }
 
   .batch-standard-meta {
@@ -4183,16 +4165,16 @@ ${maxScoreText}题目：${stem}
     flex-direction: column;
     gap: 4px;
     margin-top: 6px;
-    color: #64748b;
     font-size: 12px;
     line-height: 1.5;
+    color: #64748b;
   }
 
   .batch-standard-students {
     display: flex;
     flex-wrap: wrap;
-    align-items: center;
     gap: 5px;
+    align-items: center;
     color: #374151;
   }
 
@@ -4212,42 +4194,44 @@ ${maxScoreText}题目：${stem}
   .preview-title,
   .evidence-title {
     margin-bottom: 6px;
-    color: #374151;
     font-size: 13px;
     font-weight: 700;
+    color: #374151;
   }
 
   .trial-standard-preview pre,
   .evidence-panel pre {
     max-height: 180px;
-    margin: 0;
     padding: 10px;
+    margin: 0;
     overflow: auto;
+    word-break: break-word;
+    white-space: pre-wrap;
+    background: #fff;
     border: 1px solid #e5e7eb;
     border-radius: 6px;
-    background: #ffffff;
-    white-space: pre-wrap;
-    word-break: break-word;
   }
 
   .trial-action-bar {
     display: flex;
+    gap: 10px;
     align-items: center;
     justify-content: flex-end;
-    gap: 10px;
-    margin-top: 12px;
     padding-top: 12px;
+    margin-top: 12px;
     border-top: 1px solid #f3d19e;
   }
+
   .batch-progress-text {
     margin-top: 6px;
-    color: var(--el-text-color-secondary);
     font-size: 12px;
+    color: var(--el-text-color-secondary);
   }
 
   .trial-action-bar > div {
     display: none;
   }
+
   .student-meta {
     margin-bottom: 12px;
     color: #111827;
@@ -4255,36 +4239,36 @@ ${maxScoreText}题目：${stem}
 
   .paper-student-pager {
     display: flex;
+    gap: 10px;
     align-items: center;
     justify-content: space-between;
-    gap: 10px;
-    margin-bottom: 12px;
     padding: 10px 12px;
+    margin-bottom: 12px;
+    font-size: 13px;
+    color: #475569;
+    background: #f8fafc;
     border: 1px solid #e5e7eb;
     border-radius: 8px;
-    background: #f8fafc;
-    color: #475569;
-    font-size: 13px;
   }
 
   .paper-student-pager-main {
     display: grid;
     grid-template-columns: auto auto auto;
+    gap: 8px;
     align-items: baseline;
     justify-content: center;
-    gap: 8px;
     min-width: 0;
   }
 
   .paper-student-pager-main strong {
-    color: #111827;
     font-size: 15px;
+    color: #111827;
   }
 
   .paper-student-pager-main em {
-    color: #64748b;
     font-style: normal;
     font-weight: 600;
+    color: #64748b;
   }
 
   .score-text {
@@ -4304,10 +4288,10 @@ ${maxScoreText}题目：${stem}
 
   .question-block summary {
     display: flex;
+    gap: 8px;
     align-items: center;
     min-height: 44px;
     padding: 0 14px;
-    gap: 8px;
     cursor: pointer;
     outline: none;
   }
@@ -4317,18 +4301,18 @@ ${maxScoreText}题目：${stem}
     min-width: 0;
     overflow: hidden;
     color: var(--el-text-color-secondary);
-    white-space: nowrap;
     text-overflow: ellipsis;
+    white-space: nowrap;
   }
 
   .question-tag {
     display: inline-block;
-    margin-right: 6px;
     padding: 2px 8px;
-    border-radius: 999px;
-    background: #eef2ff;
-    color: #3730a3;
+    margin-right: 6px;
     font-size: 12px;
+    color: #3730a3;
+    background: #eef2ff;
+    border-radius: 999px;
   }
 
   .question-content {
@@ -4337,36 +4321,36 @@ ${maxScoreText}题目：${stem}
 
   .question-head {
     display: flex;
-    align-items: flex-start;
     gap: 10px;
+    align-items: flex-start;
     line-height: 1.6;
   }
 
   .question-head strong {
     flex: 1;
     min-width: 0;
-    color: #111827;
-    font-weight: 700;
     font-size: 14px;
+    font-weight: 700;
+    color: #111827;
   }
 
   .question-no {
     flex: 0 0 auto;
-    color: var(--el-color-primary);
     font-weight: 600;
+    color: var(--el-color-primary);
   }
 
   .answer-panel {
-    margin-top: 14px;
     padding: 10px 0 0;
+    margin-top: 14px;
     border-top: 0;
   }
 
   .answer-label {
     margin-bottom: 6px;
-    color: #374151;
     font-size: 13px;
     font-weight: 600;
+    color: #374151;
   }
 
   /* 考生答案抽取字段大框（与考生评阅详情页同款样式） */
@@ -4375,9 +4359,9 @@ ${maxScoreText}题目：${stem}
     flex-direction: column;
     gap: 8px;
     padding: 12px 14px;
+    background: #f8fafc;
     border: 1px solid #d9e2ec;
     border-radius: 8px;
-    background: #f8fafc;
   }
 
   .answer-text-line {
@@ -4387,19 +4371,19 @@ ${maxScoreText}题目：${stem}
   }
 
   .answer-text-desc {
-    color: #354861;
-    font-weight: 600;
     margin-right: 8px;
+    font-weight: 600;
+    color: #354861;
   }
 
   .answer-text-content {
-    white-space: pre-wrap;
     overflow-wrap: anywhere;
+    white-space: pre-wrap;
   }
 
   .answer-text-source {
-    color: #8b97a8;
     font-size: 12px;
+    color: #8b97a8;
   }
 
   .card-header-main {
@@ -4410,8 +4394,8 @@ ${maxScoreText}题目：${stem}
   }
 
   .question-card {
-    margin: 12px 0;
     padding: 14px 0;
+    margin: 12px 0;
     border: 0;
     border-bottom: 1px solid #f0f2f5;
     border-radius: 0;
@@ -4429,19 +4413,19 @@ ${maxScoreText}题目：${stem}
   }
 
   .blank-paper-collapse .section-title {
-    overflow: hidden;
     flex: 1;
     margin: 0 14px;
+    overflow: hidden;
     color: var(--el-text-color-secondary);
-    white-space: nowrap;
     text-overflow: ellipsis;
+    white-space: nowrap;
   }
 
   .steps {
     margin: 10px 0 0 38px;
+    line-height: 1.7;
     color: var(--el-text-color-secondary);
     white-space: pre-wrap;
-    line-height: 1.7;
   }
 
   .steps span {
@@ -4467,8 +4451,8 @@ ${maxScoreText}题目：${stem}
   .rich-image-content {
     display: flex;
     flex-direction: column;
-    align-items: flex-start;
     gap: 8px;
+    align-items: flex-start;
   }
 
   .rich-image-content .answer-text,
@@ -4491,15 +4475,15 @@ ${maxScoreText}题目：${stem}
   .thumb {
     width: 180px;
     height: 120px;
+    cursor: pointer;
+    object-fit: cover;
     border: 1px solid #e2e8f0;
     border-radius: 6px;
-    object-fit: cover;
-    cursor: pointer;
   }
 
   .image-missing {
-    color: #909399;
     font-size: 12px;
+    color: #909399;
   }
 
   .sub-question {
@@ -4513,11 +4497,11 @@ ${maxScoreText}题目：${stem}
     z-index: 2200;
     width: 360px;
     height: 100vh;
-    background: #ffffff;
+    background: #fff;
     border-left: 1px solid #e4e7ed;
-    box-shadow: -4px 0 16px rgba(15, 23, 42, 0.12);
-    transform: translateX(100%);
+    box-shadow: -4px 0 16px rgb(15 23 42 / 12%);
     transition: transform 0.2s ease;
+    transform: translateX(100%);
   }
 
   .mcp-config-drawer.open {
@@ -4531,14 +4515,14 @@ ${maxScoreText}题目：${stem}
     display: flex;
     align-items: center;
     justify-content: center;
-    background: rgba(0, 0, 0, 0.85);
+    background: rgb(0 0 0 / 85%);
   }
 
   .lightbox-image {
     max-width: 92vw;
     max-height: 92vh;
     border-radius: 10px;
-    box-shadow: 0 10px 30px rgba(0, 0, 0, 0.35);
+    box-shadow: 0 10px 30px rgb(0 0 0 / 35%);
   }
 
   .lightbox-close {
@@ -4546,14 +4530,14 @@ ${maxScoreText}题目：${stem}
     top: 16px;
     right: 16px;
     padding: 6px 10px;
+    color: #fff;
+    cursor: pointer;
+    background: #ef4444;
     border: none;
     border-radius: 6px;
-    background: #ef4444;
-    color: #ffffff;
-    cursor: pointer;
   }
 
-  @media (max-width: 900px) {
+  @media (width <= 900px) {
     .grading-layout,
     .grading-layout.has-single-result {
       grid-template-columns: 1fr;
@@ -4565,8 +4549,8 @@ ${maxScoreText}题目：${stem}
 
     .paper-student-pager-main {
       grid-template-columns: 1fr;
-      justify-items: center;
       gap: 2px;
+      justify-items: center;
     }
   }
 </style>

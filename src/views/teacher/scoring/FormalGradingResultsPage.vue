@@ -146,7 +146,6 @@
   import { useRoute, useRouter } from 'vue-router'
   import { ElMessage } from 'element-plus'
   import { Download } from '@element-plus/icons-vue'
-  import * as XLSX from 'xlsx'
   import { fetchScoringContextNames } from '@/utils/scoring-context'
   import {
     getCandidateAssignments,
@@ -250,8 +249,8 @@
       }
     }
     return list.sort((a, b) => {
-      const [am, as] = a.split('.')
-      const [bm, bs] = b.split('.')
+      const [am] = a.split('.')
+      const [bm] = b.split('.')
       const amn = Number(am),
         bmn = Number(bm)
       if (Number.isFinite(amn) && Number.isFinite(bmn) && amn !== bmn) return amn - bmn
@@ -527,7 +526,7 @@
           responseType: 'blob'
         }
       )
-      const blob = new Blob([response.data as BlobPart], {
+      const blob = new Blob([response.data as Blob], {
         type: 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet'
       })
       const url = URL.createObjectURL(blob)
@@ -727,110 +726,131 @@
 
 <style scoped>
   .formal-results-page {
+    box-sizing: border-box;
     min-height: 100vh;
     padding: 24px;
-    box-sizing: border-box;
     background: #f4f6f9;
   }
+
   .formal-results-panel {
+    box-sizing: border-box;
     width: 100%;
     min-height: calc(100vh - 48px);
     padding: 26px 30px 34px;
-    box-sizing: border-box;
     background: #fff;
     border-radius: 12px;
   }
+
   .formal-section-head,
   .summary-section-head {
     display: flex;
+    gap: 16px;
     align-items: center;
     justify-content: space-between;
-    gap: 16px;
   }
+
   .formal-section-head h1 {
     margin: 0;
-    color: #1f2937;
     font-size: 22px;
+    color: #1f2937;
   }
+
   .header-context-scope {
-    color: inherit;
     font-size: inherit;
     font-weight: inherit;
+    color: inherit;
   }
+
   .export-dialog-tip {
     margin: 0 0 14px;
-    color: #354861;
     font-size: 14px;
     line-height: 1.6;
+    color: #354861;
   }
+
   .export-dialog-rows {
-    max-height: 46vh;
-    overflow: auto;
     display: flex;
     flex-direction: column;
     gap: 12px;
+    max-height: 46vh;
+    overflow: auto;
   }
+
   .export-dialog-row {
     display: flex;
-    align-items: center;
     gap: 14px;
+    align-items: center;
   }
+
   .export-dialog-qid {
     flex: 0 0 72px;
-    color: #354861;
     font-weight: 600;
+    color: #354861;
   }
+
   .export-dialog-row :deep(.el-input) {
     flex: 1;
   }
+
   .formal-section-head p,
   .summary-section-head p {
     margin: 7px 0 0;
     color: #7b8798;
   }
+
   .formal-results-content {
     margin-top: 20px;
   }
+
   .summary-overview-grid {
     display: grid;
     grid-template-columns: repeat(6, minmax(0, 1fr));
     gap: 14px;
     margin: 20px 0;
   }
+
   .formal-tabs {
     margin-top: 20px;
   }
+
   .summary-section-head h2 {
     margin: 0;
-    color: #253248;
     font-size: 18px;
+    color: #253248;
   }
+
   .pagination-wrap {
     display: flex;
     justify-content: flex-end;
     margin-top: 16px;
   }
+
   .summary-head-actions {
     display: flex;
-    align-items: center;
     gap: 14px;
+    align-items: center;
   }
-  @media (max-width: 900px) {
+
+  @media (width <= 900px) {
     .summary-overview-grid {
       grid-template-columns: repeat(2, minmax(0, 1fr));
     }
   }
-  @media (max-width: 640px) {
+
+  @media (width <= 640px) {
     .formal-results-page {
       padding: 12px;
     }
+
     .formal-results-panel {
       padding: 20px 16px;
     }
+
     .formal-section-head {
-      align-items: flex-start;
       flex-direction: column;
+      align-items: flex-start;
     }
+
     .summary-overview-grid {
       grid-template-columns: 1fr;
     }

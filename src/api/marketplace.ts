@@ -3,13 +3,19 @@
  */
 import api from './index'
 import { apiPrefix } from './index'
-import type { McpModuleInfo, McpToolInfo, ScanResult, McpCategoryInfo, McpServiceInfo, ApiResponse } from '../types/marketplace'
-import { Page } from '@/types/page';
-
+import type {
+  McpModuleInfo,
+  McpToolInfo,
+  ScanResult,
+  McpCategoryInfo,
+  McpServiceInfo,
+  ApiResponse
+} from '../types/marketplace'
+import { Page } from '@/types/page'
 
 export async function pageModules(params: Page) {
-  const response = await api.post(`${apiPrefix}/marketplace/modules/page`, params);
-  return response.data;
+  const response = await api.post(`${apiPrefix}/marketplace/modules/page`, params)
+  return response.data
 }
 
 /**
@@ -40,7 +46,9 @@ export async function getModule(moduleId: number): Promise<ApiResponse<McpModule
  * 创建MCP模块/服务
  * @param data - 模块数据
  */
-export async function createModule(data: Partial<McpModuleInfo>): Promise<ApiResponse<McpModuleInfo>> {
+export async function createModule(
+  data: Partial<McpModuleInfo>
+): Promise<ApiResponse<McpModuleInfo>> {
   const response = await api.post(`${apiPrefix}/marketplace/modules`, data)
   return response.data
 }
@@ -90,7 +98,7 @@ export async function getGroup(groupId: number): Promise<ApiResponse<McpCategory
 /**
  * 创建MCP分类
  * @param categoryData 分类数据
- * @returns 
+ * @returns
  */
 export const createGroup = (groupData: any) => {
   return api.post(`${apiPrefix}/group`, groupData)
@@ -100,7 +108,7 @@ export const createGroup = (groupData: any) => {
  * 更新MCP分类
  * @param categoryId 分类ID
  * @param categoryData 分类数据
- * @returns 
+ * @returns
  */
 export const updateGroup = (groupId: number, groupData: any) => {
   return api.put(`${apiPrefix}/group/${groupId}`, groupData)
@@ -109,7 +117,7 @@ export const updateGroup = (groupId: number, groupData: any) => {
 /**
  * 删除MCP分类
  * @param categoryId 分类ID
- * @returns 
+ * @returns
  */
 export async function deleteGroup(groupId: number) {
   return await api.delete(`${apiPrefix}/group/${groupId}`)
@@ -118,7 +126,10 @@ export async function deleteGroup(groupId: number) {
 /**
  * 更新模块所属分组
  */
-export async function updateModuleGroup(moduleId: number, groupId: number | null): Promise<ApiResponse<McpModuleInfo>> {
+export async function updateModuleGroup(
+  moduleId: number,
+  groupId: number | null
+): Promise<ApiResponse<McpModuleInfo>> {
   const response = await api.put(`${apiPrefix}/modules/${moduleId}/group`, { group_id: groupId })
   return response.data
 }
@@ -128,7 +139,10 @@ export async function updateModuleGroup(moduleId: number, groupId: number | null
  * @param moduleId - 模块ID
  * @param data - 要更新的模块数据
  */
-export async function updateModule(moduleId: number, data: Partial<McpModuleInfo>): Promise<ApiResponse<McpModuleInfo>> {
+export async function updateModule(
+  moduleId: number,
+  data: Partial<McpModuleInfo>
+): Promise<ApiResponse<McpModuleInfo>> {
   const response = await api.put(`${apiPrefix}/marketplace/modules/${moduleId}`, data)
   return response.data
 }
@@ -151,16 +165,16 @@ export async function testModuleTool(toolId: number, params: any): Promise<ApiRe
  * @param configParams - 配置参数（可选）
  */
 export async function testModuleFunction(
-  moduleId: number, 
-  functionName: string, 
-  params: any, 
+  moduleId: number,
+  functionName: string,
+  params: any,
   configParams?: Record<string, any>,
   requestConfig?: Record<string, any>
 ): Promise<ApiResponse<any>> {
   const requestData = {
     ...params,
     ...(configParams && { _config_params: configParams })
-  };
+  }
   const response = await api.post(
     `${apiPrefix}/execute/module/${moduleId}/function/${functionName}`,
     requestData,
@@ -183,7 +197,10 @@ export async function publishModule(
     service: McpServiceInfo
   }>
 > {
-  const response = await api.post(`${apiPrefix}/marketplace/modules/${moduleId}/publish`, configParams || {})
+  const response = await api.post(
+    `${apiPrefix}/marketplace/modules/${moduleId}/publish`,
+    configParams || {}
+  )
   return response.data
 }
 
@@ -257,7 +274,10 @@ export async function getOnlineServices(): Promise<ApiResponse<string[]>> {
  * @param moduleId - 源模块ID
  * @param data - 新模块的自定义数据
  */
-export async function cloneModule(moduleId: number, data: Partial<McpModuleInfo>): Promise<ApiResponse<McpModuleInfo>> {
+export async function cloneModule(
+  moduleId: number,
+  data: Partial<McpModuleInfo>
+): Promise<ApiResponse<McpModuleInfo>> {
   const response = await api.post(`${apiPrefix}/marketplace/modules/${moduleId}/clone`, data)
   return response.data
 }
@@ -272,13 +292,12 @@ export async function cloneModule(moduleId: number, data: Partial<McpModuleInfo>
 //   return response.data;
 // }
 
-
 /**
  * 分页查询服务列表
  */
 export async function pageServices(params: Page) {
-  const response = await api.post(`${apiPrefix}/service/page`, params);
-  return response.data;
+  const response = await api.post(`${apiPrefix}/service/page`, params)
+  return response.data
 }
 
 /**
@@ -286,14 +305,16 @@ export async function pageServices(params: Page) {
  * @param data - 第三方服务数据
  */
 export async function createThirdPartyService(data: {
-  service_name: string;
-  sse_url: string;
-  description?: string;
-  is_public?: boolean;
-}): Promise<ApiResponse<{
-  message: string;
-  service: McpServiceInfo;
-}>> {
-  const response = await api.post(`${apiPrefix}/service/third-party-services`, data);
-  return response.data;
+  service_name: string
+  sse_url: string
+  description?: string
+  is_public?: boolean
+}): Promise<
+  ApiResponse<{
+    message: string
+    service: McpServiceInfo
+  }>
+> {
+  const response = await api.post(`${apiPrefix}/service/third-party-services`, data)
+  return response.data
 }

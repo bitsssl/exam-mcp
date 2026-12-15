@@ -25,6 +25,9 @@ module.exports = {
     'custom-property-pattern': null, // 自定义属性命名规则
     'keyframes-name-pattern': null, // 动画帧节点样式命名规则
     'no-descending-specificity': null, // 允许无降序特异性
+    // 历史组件样式存在大量重复选择器（基础样式 + 媒体查询覆盖等有意写法），
+    // 合并无视觉回归测试兜底，豁免该规则；新增样式请避免重复定义
+    'no-duplicate-selectors': null,
     'no-empty-source': null, // 允许空样式
     'property-no-vendor-prefix': null, // 允许属性前缀
     // 允许 global 、export 、deep伪类

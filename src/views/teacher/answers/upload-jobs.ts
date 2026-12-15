@@ -5,7 +5,13 @@ import type { PackageUploadRequest } from './upload-types'
 import { notifyAnswerUploadsChanged } from './answer-upload-events'
 import { loadDisplayStructure } from '@/utils/paper-structure'
 
-export type UploadParseState = 'uploading' | 'uploaded' | 'pending' | 'parsing' | 'success' | 'failed'
+export type UploadParseState =
+  | 'uploading'
+  | 'uploaded'
+  | 'pending'
+  | 'parsing'
+  | 'success'
+  | 'failed'
 export type UploadJob = Omit<ExamPackageItem, 'parse_state'> & {
   parse_state: UploadParseState
   parse_error?: string
@@ -14,7 +20,10 @@ export type UploadJob = Omit<ExamPackageItem, 'parse_state'> & {
 
 export const uploadJobs = shallowRef<UploadJob[]>([])
 
-export function startPackageUpload(request: PackageUploadRequest, onFinished: (error?: string, phase?: 'uploaded' | 'parsed') => void) {
+export function startPackageUpload(
+  request: PackageUploadRequest,
+  onFinished: (error?: string, phase?: 'uploaded' | 'parsed') => void
+) {
   const jobId = `upload_${Date.now()}_${Math.random().toString(16).slice(2)}`
   const job: UploadJob = {
     package_id: jobId,
@@ -33,9 +42,19 @@ export function startPackageUpload(request: PackageUploadRequest, onFinished: (e
   window.setTimeout(() => void saveUpload(jobId, request, onFinished), 0)
 }
 
-async function saveUpload(jobId: string, request: PackageUploadRequest, onFinished: (error?: string, phase?: 'uploaded' | 'parsed') => void) {
+async function saveUpload(
+  jobId: string,
+  request: PackageUploadRequest,
+  onFinished: (error?: string, phase?: 'uploaded' | 'parsed') => void
+) {
   try {
-    const response = await uploadAnswerPackage({ subjectId: request.subjectId, examId: request.examId, packageName: request.packageName, files: request.files, folderPaths: request.folderPaths })
+    const response = await uploadAnswerPackage({
+      subjectId: request.subjectId,
+      examId: request.examId,
+      packageName: request.packageName,
+      files: request.files,
+      folderPaths: request.folderPaths
+    })
     const uploadId = response?.data?.upload_id
     updateJob(jobId, { parse_state: 'pending', upload_id: uploadId })
     onFinished(undefined, 'uploaded')
@@ -46,7 +65,10 @@ async function saveUpload(jobId: string, request: PackageUploadRequest, onFinish
     // 解析请求带上阅卷标准结构快照（含教师新增/修正的题目），后端优先按快照
     // 识别结构；快照取不到就不传，解析按原有逻辑执行，绝不因此阻断上传。
     const paperStructure = await loadDisplayStructure(request.subjectId, request.examId)
-    await parseAnswerUpload(uploadId, paperStructure ? { paper_structure_json: paperStructure } : undefined)
+    await parseAnswerUpload(
+      uploadId,
+      paperStructure ? { paper_structure_json: paperStructure } : undefined
+    )
     updateJob(jobId, { parse_state: 'success' })
     notifyAnswerUploadsChanged()
     onFinished(undefined, 'parsed')
@@ -59,5 +81,7 @@ async function saveUpload(jobId: string, request: PackageUploadRequest, onFinish
 }
 
 function updateJob(jobId: string, patch: Partial<UploadJob>) {
-  uploadJobs.value = uploadJobs.value.map((job) => job.package_id === jobId ? { ...job, ...patch } : job)
+  uploadJobs.value = uploadJobs.value.map((job) =>
+    job.package_id === jobId ? { ...job, ...patch } : job
+  )
 }

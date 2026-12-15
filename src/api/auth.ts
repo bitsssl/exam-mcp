@@ -58,7 +58,10 @@ export async function fetchRegister(params: {
   phone?: string
   email?: string
 }) {
-  const response = await api.post<BackendResponse<BackendUser>>(`${apiPrefix}/auth/register`, params)
+  const response = await api.post<BackendResponse<BackendUser>>(
+    `${apiPrefix}/auth/register`,
+    params
+  )
   const body = response.data
   if (body.code !== 0) throw new Error(body.message || '注册失败')
   return body.data

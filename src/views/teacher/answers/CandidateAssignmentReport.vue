@@ -198,7 +198,6 @@
     getMatchedAssignmentQuestions,
     getFieldsTextRows,
     normalizeAssignmentQuestionCode,
-    orderAssignmentFields,
     type AssignmentTextRow
   } from '@/utils/assignment-files'
   import { isValidPaperStructure, loadDisplayStructure } from '@/utils/paper-structure'
@@ -218,15 +217,9 @@
   const displayAnswerText = (value?: string) => answerTextWithImagePaths(value)
   // 阅卷标准结构快照：有快照时抽取报告按快照结构展示题目（与评阅页一致）
   const structure = ref<Record<string, any> | null>(null)
-  const extractedContent = computed(
-    () => (record.value?.assignment_json as any)?.student?.extractedContent || null
-  )
   // 字段展示顺序固定（大模型名称 → 大模型特点 → 选择原因 → 合适提示词）：
   // assignment_json 是 MySQL 原生 JSON 列，对象键入库时会被按字节重排，
   // 抽取端写的字段顺序到读取时已不可靠，只能由展示层定序（共用工具）。
-  const orderedExtractionFields = computed(() =>
-    orderAssignmentFields(extractedContent.value?.fields)
-  )
   // 答案文本表格行（文本内容/文本来源/来源文件类型/答案内容说明）
   const extractionTextRows = computed(() => getAssignmentTextRows(record.value))
   // 抽取行来源去重（同一题的字段通常来自同一份文档）
@@ -437,118 +430,144 @@
     padding: 20px;
     font-size: 16px;
   }
+
   /* 抽取内容大框（与考生评阅详情页同款样式） */
   .answer-text-box {
     display: flex;
     flex-direction: column;
     gap: 8px;
     padding: 12px 14px;
+    background: #f8fafc;
     border: 1px solid #d9e2ec;
     border-radius: 8px;
-    background: #f8fafc;
   }
+
   .answer-text-line {
     font-size: 16px;
     line-height: 1.7;
     overflow-wrap: anywhere;
   }
+
   .answer-text-desc {
-    color: #354861;
-    font-weight: 600;
     margin-right: 8px;
+    font-weight: 600;
+    color: #354861;
   }
+
   .answer-text-content {
-    white-space: pre-wrap;
     overflow-wrap: anywhere;
+    white-space: pre-wrap;
   }
+
   .answer-text-source {
-    color: #8b97a8;
     font-size: 14px;
+    color: #8b97a8;
   }
+
   .answer-text-empty {
     color: #909399;
   }
+
   .answer-abnormal-tag {
     margin-left: 6px;
   }
+
   .page-header {
     display: flex;
+    gap: 16px;
     align-items: center;
     justify-content: space-between;
-    gap: 16px;
   }
+
   .page-header h2 {
     margin: 0;
     font-size: 20px;
   }
+
   .page-header p {
     margin: 6px 0 0;
     color: var(--el-text-color-secondary);
   }
+
   .summary-grid {
     display: grid;
     grid-template-columns: repeat(4, minmax(0, 1fr));
     gap: 14px;
     margin-bottom: 20px;
   }
+
   /* 统计卡标签文字页面级放大（共享组件不动，仅本页生效） */
   .summary-grid :deep(.metric-stat-content span) {
     font-size: 15px;
   }
+
   .question-head {
     display: flex;
-    align-items: center;
     gap: 12px;
+    align-items: center;
     margin-bottom: 10px;
   }
+
   .question-head span {
-    color: var(--el-text-color-secondary);
     font-size: 15px;
+    color: var(--el-text-color-secondary);
   }
+
   .question-head .question-stem {
-    overflow: hidden;
     max-width: 52em;
+    overflow: hidden;
     text-overflow: ellipsis;
     white-space: nowrap;
   }
+
   .question-content-block {
     margin-bottom: 16px;
   }
+
   .question-content-block .question-head {
     margin-bottom: 8px;
   }
+
   .extracted-section {
     margin-top: 18px;
   }
+
   .extracted-head {
     margin: 0 0 10px;
   }
+
   .extracted-head strong {
     font-size: 16px;
   }
+
   .extracted-section :deep(.el-table) {
     font-size: 16px;
   }
+
   .extracted-section :deep(.el-table .el-tag) {
     font-size: 14px;
   }
+
   .extracted-section :deep(.el-table__header-wrapper th.el-table__cell .cell) {
-    color: #111827 !important;
     font-weight: 800 !important;
+    color: #111827 !important;
   }
+
   /* 单元格内容超出列宽时自动换行显示全，不再省略截断 */
   .extracted-section :deep(.el-table .cell) {
-    white-space: normal;
-    word-break: break-all;
     line-height: 1.6;
+    word-break: break-all;
+    white-space: normal;
   }
-  @media (max-width: 760px) {
+
+  @media (width <= 760px) {
     .summary-grid {
       grid-template-columns: 1fr;
     }
+
     .page-header {
-      align-items: stretch;
       flex-direction: column;
+      align-items: stretch;
     }
   }
 </style>

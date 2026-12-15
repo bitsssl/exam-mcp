@@ -9,9 +9,7 @@
           </el-tag>
         </div>
         <div class="service-actions" v-if="!loadingServices">
-          <el-button type="primary" size="small" @click="$emit('publish')">
-            发布服务
-          </el-button>
+          <el-button type="primary" size="small" @click="$emit('publish')"> 发布服务 </el-button>
         </div>
       </div>
     </template>
@@ -27,9 +25,14 @@
       </el-empty>
     </div>
     <div v-else class="table-container">
-      <el-table :data="services" style="width: 100%" size="small" class="service-table"
+      <el-table
+        :data="services"
+        style="width: 100%"
+        size="small"
+        class="service-table"
         :header-cell-style="{ backgroundColor: '#f5f7fa', color: '#606266', fontWeight: 'bold' }"
-        :max-height="tableMaxHeight">
+        :max-height="tableMaxHeight"
+      >
         <el-table-column label="序号" width="78">
           <template #default="scope">
             <div class="index-cell">
@@ -43,13 +46,9 @@
               <el-tag :type="getStatusType(scope.row.status)" size="small">
                 {{ getStatusText(scope.row.status) }}
               </el-tag>
-            <span>
-              <el-tag type="success" size="small" v-if="scope.row.is_public">
-                公开
-              </el-tag>
-              <el-tag type="warning" size="small" v-else>
-                未公开
-              </el-tag>
+              <span>
+                <el-tag type="success" size="small" v-if="scope.row.is_public"> 公开 </el-tag>
+                <el-tag type="warning" size="small" v-else> 未公开 </el-tag>
               </span>
             </div>
           </template>
@@ -79,16 +78,33 @@
           <template #default="scope">
             <div class="flex items-center">
               <el-tooltip :content="scope.row.sse_url" placement="top" :show-after="500">
-                <el-input v-model="scope.row.sse_url" readonly size="small" class="flex-1 mr-1"
-                  :title="scope.row.sse_url" disabled />
+                <el-input
+                  v-model="scope.row.sse_url"
+                  readonly
+                  size="small"
+                  class="flex-1 mr-1"
+                  :title="scope.row.sse_url"
+                  disabled
+                />
               </el-tooltip>
-              <el-button type="primary" circle size="small" @click="copyUrl(scope.row.sse_url)" title="复制URL">
+              <el-button
+                type="primary"
+                circle
+                size="small"
+                @click="copyUrl(scope.row.sse_url)"
+                title="复制URL"
+              >
                 <el-icon>
                   <DocumentCopy />
                 </el-icon>
               </el-button>
-              <el-button type="success" circle size="small" @click="copyAsEgovakbUrl(scope.row.sse_url)"
-                title="复制为egovakb格式">
+              <el-button
+                type="success"
+                circle
+                size="small"
+                @click="copyAsEgovakbUrl(scope.row.sse_url)"
+                title="复制为egovakb格式"
+              >
                 <el-icon>
                   <Connection />
                 </el-icon>
@@ -100,31 +116,52 @@
         <el-table-column label="操作" width="310">
           <template #default="scope">
             <div v-if="scope.row.can_edit">
-              <el-button v-if="scope.row.status === 'running'" type="info" size="small"
-                @click="$emit('stop-service', scope.row.service_uuid)">
+              <el-button
+                v-if="scope.row.status === 'running'"
+                type="info"
+                size="small"
+                @click="$emit('stop-service', scope.row.service_uuid)"
+              >
                 停止
               </el-button>
-              <el-button v-else-if="scope.row.status === 'stopped'" type="success" size="small"
-                @click="$emit('start-service', scope.row.service_uuid)">
+              <el-button
+                v-else-if="scope.row.status === 'stopped'"
+                type="success"
+                size="small"
+                @click="$emit('start-service', scope.row.service_uuid)"
+              >
                 启动
               </el-button>
-              <el-button v-else-if="scope.row.status === 'error'" type="warning" size="small"
-                @click="$emit('start-service', scope.row.service_uuid)">
+              <el-button
+                v-else-if="scope.row.status === 'error'"
+                type="warning"
+                size="small"
+                @click="$emit('start-service', scope.row.service_uuid)"
+              >
                 重启
               </el-button>
-              <el-button type="primary" size="small" @click="$emit('view-params', scope.row)" title="查看参数">
+              <el-button
+                type="primary"
+                size="small"
+                @click="$emit('view-params', scope.row)"
+                title="查看参数"
+              >
                 参数
               </el-button>
-              <el-button 
-                v-if="scope.row.auth_required" 
-                type="warning" 
-                size="small" 
-                @click="$emit('manage-auth', scope.row)" 
+              <el-button
+                v-if="scope.row.auth_required"
+                type="warning"
+                size="small"
+                @click="$emit('manage-auth', scope.row)"
                 title="管理密钥"
               >
                 密钥
               </el-button>
-              <el-button type="danger" size="small" @click="$emit('uninstall-service', services[0].service_uuid)">
+              <el-button
+                type="danger"
+                size="small"
+                @click="$emit('uninstall-service', services[0].service_uuid)"
+              >
                 卸载
               </el-button>
             </div>
@@ -136,140 +173,149 @@
 </template>
 
 <script setup lang="ts">
-import { DocumentCopy, Connection } from '@element-plus/icons-vue';
-import { ElMessage } from 'element-plus';
-import type { McpServiceInfo } from '../../../types/marketplace';
-import { ref, onMounted } from 'vue';
-import { copyTextToClipboard } from '../../../utils/copy';
+  import { DocumentCopy, Connection } from '@element-plus/icons-vue'
+  import { ElMessage } from 'element-plus'
+  import { ref } from 'vue'
+  import { copyTextToClipboard } from '../../../utils/copy'
+  import type { McpServiceInfo } from '../../../types/marketplace'
 
-const props = defineProps<{
-  services: McpServiceInfo[];
-  loadingServices: boolean;
-}>();
+  // props/emit 在模板中使用（services/loadingServices 等），保留注册；
+  // 脚本内无绑定引用，故为裸调用
+  defineProps<{
+    services: McpServiceInfo[]
+    loadingServices: boolean
+  }>()
 
-const emit = defineEmits<{
-  (e: 'publish'): void;
-  (e: 'stop-service', serviceUuid: string): void;
-  (e: 'start-service', serviceUuid: string): void;
-  (e: 'uninstall-service', serviceUuid: string): void;
-  (e: 'view-params', service: McpServiceInfo): void;
-  (e: 'manage-auth', service: McpServiceInfo): void;
-}>();
+  defineEmits<{
+    (e: 'publish'): void
+    (e: 'stop-service', serviceUuid: string): void
+    (e: 'start-service', serviceUuid: string): void
+    (e: 'uninstall-service', serviceUuid: string): void
+    (e: 'view-params', service: McpServiceInfo): void
+    (e: 'manage-auth', service: McpServiceInfo): void
+  }>()
 
-// 表格最大高度，设置为三行的高度（每行约51px，含表头总高约204px）
-const tableMaxHeight = ref(214);
+  // 表格最大高度，设置为三行的高度（每行约51px，含表头总高约204px）
+  const tableMaxHeight = ref(214)
 
-// 获取状态类型
-const getStatusType = (status: string) => {
-  switch (status) {
-    case 'running':
-      return 'success';
-    case 'stopped':
-      return 'warning';
-    case 'error':
-      return 'danger';
-    default:
-      return 'info';
-  }
-};
-
-// 获取状态文本
-const getStatusText = (status: string) => {
-  switch (status) {
-    case 'running':
-      return '运行中';
-    case 'stopped':
-      return '已停止';
-    case 'error':
-      return '错误';
-    default:
-      return status;
-  }
-};
-
-// 复制URL到剪贴板
-const copyUrl = (url: string) => {
-  copyTextToClipboard(url);
-};
-
-// 复制为egovakb格式的URL
-const copyAsEgovakbUrl = (url: string) => {
-  // 创建egovakb格式的JSON
-  const egovakbFormat = JSON.stringify({
-    "mcp-sse": {
-      "url": url,
-      "transport": "sse"
+  // 获取状态类型
+  const getStatusType = (status: string) => {
+    switch (status) {
+      case 'running':
+        return 'success'
+      case 'stopped':
+        return 'warning'
+      case 'error':
+        return 'danger'
+      default:
+        return 'info'
     }
-  }, null, 2);
+  }
 
-  // 复制到剪贴板
-  navigator.clipboard.writeText(egovakbFormat).then(() => {
-    ElMessage.success('egovakb格式URL已复制到剪贴板');
-  }).catch(() => {
-    // 回退处理
-    const textArea = document.createElement('textarea');
-    textArea.value = egovakbFormat;
-    document.body.appendChild(textArea);
-    textArea.select();
-    document.execCommand('copy');
-    document.body.removeChild(textArea);
-    ElMessage.success('egovakb格式URL已复制到剪贴板');
-  });
-};
+  // 获取状态文本
+  const getStatusText = (status: string) => {
+    switch (status) {
+      case 'running':
+        return '运行中'
+      case 'stopped':
+        return '已停止'
+      case 'error':
+        return '错误'
+      default:
+        return status
+    }
+  }
+
+  // 复制URL到剪贴板
+  const copyUrl = (url: string) => {
+    copyTextToClipboard(url)
+  }
+
+  // 复制为egovakb格式的URL
+  const copyAsEgovakbUrl = (url: string) => {
+    // 创建egovakb格式的JSON
+    const egovakbFormat = JSON.stringify(
+      {
+        'mcp-sse': {
+          url: url,
+          transport: 'sse'
+        }
+      },
+      null,
+      2
+    )
+
+    // 复制到剪贴板
+    navigator.clipboard
+      .writeText(egovakbFormat)
+      .then(() => {
+        ElMessage.success('egovakb格式URL已复制到剪贴板')
+      })
+      .catch(() => {
+        // 回退处理
+        const textArea = document.createElement('textarea')
+        textArea.value = egovakbFormat
+        document.body.appendChild(textArea)
+        textArea.select()
+        document.execCommand('copy')
+        document.body.removeChild(textArea)
+        ElMessage.success('egovakb格式URL已复制到剪贴板')
+      })
+  }
 </script>
 
 <script lang="ts">
-export default {
-  name: 'ServicePublishCard'
-}
+  export default {
+    name: 'ServicePublishCard'
+  }
 </script>
 
 <style scoped>
-.card-header {
-  display: flex;
-  justify-content: space-between;
-  align-items: center;
-}
+  .card-header {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+  }
 
-.service-card {
-  border-radius: 20px;
-  box-shadow: 0 12px 40px rgba(0, 0, 0, 0.08) !important;
-  border: 1px solid rgba(235, 235, 235, 0.6);
-  transition: all 0.3s cubic-bezier(0.4, 0, 0.2, 1);
-  overflow: hidden;
-  background: linear-gradient(135deg, #ffffff 0%, #f8f9ff 100%);
-  backdrop-filter: blur(10px);
-  position: relative;
-}
+  .service-card {
+    position: relative;
+    overflow: hidden;
+    background: linear-gradient(135deg, #fff 0%, #f8f9ff 100%);
+    backdrop-filter: blur(10px);
+    border: 1px solid rgb(235 235 235 / 60%);
+    border-radius: 20px;
+    box-shadow: 0 12px 40px rgb(0 0 0 / 8%) !important;
+    transition: all 0.3s cubic-bezier(0.4, 0, 0.2, 1);
+  }
 
-.service-card::before {
-  content: '';
-  position: absolute;
-  top: 0;
-  left: 0;
-  right: 0;
-  height: 4px;
-  background: linear-gradient(90deg, #10b981, #3b82f6, #8b5cf6);
-  border-radius: 20px 20px 0 0;
-}
+  .service-card::before {
+    position: absolute;
+    top: 0;
+    right: 0;
+    left: 0;
+    height: 4px;
+    content: '';
+    background: linear-gradient(90deg, #10b981, #3b82f6, #8b5cf6);
+    border-radius: 20px 20px 0 0;
+  }
 
-/* .service-card:hover {
+  /* .service-card:hover {
   box-shadow: 0 20px 60px rgba(0, 0, 0, 0.12) !important;
   transform: translateY(-6px);
 } */
 
-:deep(.el-card__header) {
-  padding: 20px 24px;
-  border-bottom: 1px solid rgba(235, 235, 235, 0.6);
-  background: linear-gradient(135deg, #f8fafc 0%, #e2e8f0 100%);
-}
+  :deep(.el-card__header) {
+    padding: 20px 24px;
+    background: linear-gradient(135deg, #f8fafc 0%, #e2e8f0 100%);
+    border-bottom: 1px solid rgb(235 235 235 / 60%);
+  }
 
-.service-actions {
-  display: flex;
-  align-items: center;
-}
+  .service-actions {
+    display: flex;
+    align-items: center;
+  }
 
-/* :deep(.el-button--primary) {
+  /* :deep(.el-button--primary) {
   background: linear-gradient(135deg, #10b981, #059669);
   border: none;
   border-radius: 12px;
@@ -284,99 +330,98 @@ export default {
   box-shadow: 0 6px 20px rgba(16, 185, 129, 0.4);
 } */
 
-:deep(.el-table) {
-  --el-table-border-color: rgba(235, 235, 235, 0.6);
-  --el-table-header-bg-color: rgba(248, 250, 252, 0.8);
-  border-radius: 12px;
-  overflow: hidden;
-  box-shadow: 0 4px 12px rgba(0, 0, 0, 0.05);
-}
+  :deep(.el-table) {
+    --el-table-border-color: rgb(235 235 235 / 60%);
+    --el-table-header-bg-color: rgb(248 250 252 / 80%);
 
-:deep(.el-table th) {
-  background: linear-gradient(135deg, #f8fafc 0%, #e2e8f0 100%) !important;
-  font-weight: 600;
-  color: #475569;
-  border-bottom: 2px solid rgba(59, 130, 246, 0.1);
-}
+    overflow: hidden;
+    border-radius: 12px;
+    box-shadow: 0 4px 12px rgb(0 0 0 / 5%);
+  }
 
-:deep(.el-table--enable-row-hover .el-table__body tr:hover > td) {
-  background: linear-gradient(135deg, rgba(59, 130, 246, 0.05), rgba(147, 197, 253, 0.05)) !important;
-}
+  :deep(.el-table th) {
+    font-weight: 600;
+    color: #475569;
+    background: linear-gradient(135deg, #f8fafc 0%, #e2e8f0 100%) !important;
+    border-bottom: 2px solid rgb(59 130 246 / 10%);
+  }
 
-:deep(.el-table .cell) {
-  padding: 12px 16px;
-}
+  :deep(.el-table--enable-row-hover .el-table__body tr:hover > td) {
+    background: linear-gradient(135deg, rgb(59 130 246 / 5%), rgb(147 197 253 / 5%)) !important;
+  }
 
-:deep(.el-table td) {
-  border-bottom: 1px solid rgba(235, 235, 235, 0.4);
-}
+  :deep(.el-table .cell) {
+    padding: 12px 16px;
+  }
 
-.table-container {
-  position: relative;
-  width: 100%;
-  margin-top: 12px;
-}
+  :deep(.el-table td) {
+    border-bottom: 1px solid rgb(235 235 235 / 40%);
+  }
 
-.service-table {
-  border-radius: 12px;
-  overflow: hidden;
-}
+  .table-container {
+    position: relative;
+    width: 100%;
+    margin-top: 12px;
+  }
 
-:deep(.el-table__body-wrapper::-webkit-scrollbar) {
-  width: 8px;
-  height: 8px;
-}
+  .service-table {
+    overflow: hidden;
+    border-radius: 12px;
+  }
 
-:deep(.el-table__body-wrapper::-webkit-scrollbar-thumb) {
-  background: linear-gradient(135deg, #cbd5e1, #94a3b8);
-  border-radius: 4px;
-}
+  :deep(.el-table__body-wrapper::-webkit-scrollbar) {
+    width: 8px;
+    height: 8px;
+  }
 
-:deep(.el-table__body-wrapper::-webkit-scrollbar-track) {
-  background: #f1f5f9;
-  border-radius: 4px;
-}
+  :deep(.el-table__body-wrapper::-webkit-scrollbar-thumb) {
+    background: linear-gradient(135deg, #cbd5e1, #94a3b8);
+    border-radius: 4px;
+  }
 
-:deep(.service-table .el-input__inner) {
-  font-family: 'JetBrains Mono', 'Fira Code', monospace;
-  font-size: 12px;
-  color: #64748b;
-  background: linear-gradient(135deg, #f8fafc, #f1f5f9);
-}
+  :deep(.el-table__body-wrapper::-webkit-scrollbar-track) {
+    background: #f1f5f9;
+    border-radius: 4px;
+  }
 
-:deep(.service-table .el-input__wrapper) {
-  box-shadow: 0 2px 8px rgba(0, 0, 0, 0.06);
-  border: 1px solid rgba(203, 213, 225, 0.6);
-  border-radius: 8px;
-  transition: all 0.3s ease;
-}
+  :deep(.service-table .el-input__inner) {
+    font-family: 'JetBrains Mono', 'Fira Code', monospace;
+    font-size: 12px;
+    color: #64748b;
+    background: linear-gradient(135deg, #f8fafc, #f1f5f9);
+  }
 
-:deep(.service-table .el-input__wrapper:hover) {
-  border-color: #94a3b8;
-  box-shadow: 0 4px 12px rgba(59, 130, 246, 0.1);
-  transform: translateY(-1px);
-}
+  :deep(.service-table .el-input__wrapper) {
+    border: 1px solid rgb(203 213 225 / 60%);
+    border-radius: 8px;
+    box-shadow: 0 2px 8px rgb(0 0 0 / 6%);
+    transition: all 0.3s ease;
+  }
 
-:deep(.service-table .el-input__wrapper.is-focus) {
-  border-color: #3b82f6;
-  box-shadow: 0 0 0 3px rgba(59, 130, 246, 0.1);
-}
+  :deep(.service-table .el-input__wrapper:hover) {
+    border-color: #94a3b8;
+    box-shadow: 0 4px 12px rgb(59 130 246 / 10%);
+    transform: translateY(-1px);
+  }
 
-.service-count {
-  border-radius: 16px;
-  padding: 0 10px;
-  font-size: 12px;
-  height: 22px;
-  line-height: 22px;
-  background: linear-gradient(135deg, #e2e8f0, #cbd5e1);
-  color: #475569;
-  font-weight: 600;
-  transition: all 0.3s ease;
-}
+  :deep(.service-table .el-input__wrapper.is-focus) {
+    border-color: #3b82f6;
+    box-shadow: 0 0 0 3px rgb(59 130 246 / 10%);
+  }
 
+  .service-count {
+    height: 22px;
+    padding: 0 10px;
+    font-size: 12px;
+    font-weight: 600;
+    line-height: 22px;
+    color: #475569;
+    background: linear-gradient(135deg, #e2e8f0, #cbd5e1);
+    border-radius: 16px;
+    transition: all 0.3s ease;
+  }
 
-
-/* :deep(.el-button--info) {
+  /* :deep(.el-button--info) {
   background: linear-gradient(135deg, #6b7280, #4b5563);
   border: none;
   border-radius: 8px;
@@ -445,47 +490,47 @@ export default {
   border-radius: 50%;
 } */
 
-h3 {
-  color: #1e293b;
-  font-weight: 700;
-  margin: 0;
-}
+  h3 {
+    margin: 0;
+    font-weight: 700;
+    color: #1e293b;
+  }
 
-/* 空状态样式 */
-:deep(.el-empty) {
-  padding: 32px 20px;
-  background: rgba(248, 250, 252, 0.5);
-  border-radius: 16px;
-  border: 2px dashed rgba(203, 213, 225, 0.8);
-  margin: 16px 0;
-}
-
-:deep(.el-empty__description) {
-  color: #64748b;
-  font-size: 14px;
-}
-
-/* 响应式设计 */
-@media (max-width: 768px) {
-  .service-card {
+  /* 空状态样式 */
+  :deep(.el-empty) {
+    padding: 32px 20px;
+    margin: 16px 0;
+    background: rgb(248 250 252 / 50%);
+    border: 2px dashed rgb(203 213 225 / 80%);
     border-radius: 16px;
   }
 
-  :deep(.el-card__header) {
-    padding: 16px 20px;
+  :deep(.el-empty__description) {
+    font-size: 14px;
+    color: #64748b;
   }
 
-  :deep(.el-table .cell) {
-    padding: 10px 12px;
-  }
+  /* 响应式设计 */
+  @media (width <= 768px) {
+    .service-card {
+      border-radius: 16px;
+    }
 
-  :deep(.el-button) {
-    font-size: 11px;
-    padding: 5px 10px;
-  }
+    :deep(.el-card__header) {
+      padding: 16px 20px;
+    }
 
-  h3 {
-    font-size: 16px;
+    :deep(.el-table .cell) {
+      padding: 10px 12px;
+    }
+
+    :deep(.el-button) {
+      padding: 5px 10px;
+      font-size: 11px;
+    }
+
+    h3 {
+      font-size: 16px;
+    }
   }
-}
 </style>

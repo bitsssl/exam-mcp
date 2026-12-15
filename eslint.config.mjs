@@ -55,6 +55,8 @@ export default [
       semi: ['error', 'never'], // 语句末尾不加分号
       'no-var': 'error', // 要求使用 let 或 const 而不是 var
       '@typescript-eslint/no-explicit-any': 'off', // 禁用 any 检查
+      // 解构剔除字段的弃用变量（如 const { 考号: _x, ...rest } = row）不算未使用
+      '@typescript-eslint/no-unused-vars': ['error', { ignoreRestSiblings: true }],
       'vue/multi-word-component-names': 'off', // 禁用对 Vue 组件名称的多词要求检查
       'no-multiple-empty-lines': ['warn', { max: 1 }], // 不允许多个空行
       'no-unexpected-multiline': 'error' // 禁止空余的多行
@@ -75,7 +77,9 @@ export default [
       'public',
       '.vscode/**',
       'src/assets/**',
-      'src/utils/console.ts'
+      'src/utils/console.ts',
+      // 草稿目录：本地一次性脚本，CommonJS require 属正常写法，不参与 lint
+      'draft/**'
     ]
   },
   // prettier 配置

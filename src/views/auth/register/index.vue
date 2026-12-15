@@ -50,11 +50,7 @@
             </ElFormItem>
 
             <ElFormItem prop="phone">
-              <ElInput
-                class="custom-height"
-                v-model.trim="formData.phone"
-                placeholder="联系电话"
-              />
+              <ElInput class="custom-height" v-model.trim="formData.phone" placeholder="联系电话" />
             </ElFormItem>
 
             <ElFormItem prop="email">

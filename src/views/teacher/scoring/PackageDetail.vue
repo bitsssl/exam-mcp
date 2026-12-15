@@ -1903,12 +1903,8 @@
   import { useUserStore } from '@/store/modules/user'
   import { ElMessage, ElMessageBox } from 'element-plus'
   import * as XLSX from 'xlsx'
-  import { listServices } from '@/api/mcp'
   import { apiPrefix } from '@/api/index'
-  import type { McpServiceInfo } from '@/types/marketplace'
   import {
-    createGradingStandard,
-    createGradingTemplate,
     deleteLocalGradingRecords,
     getCandidateAssignments,
     getGradingStandardVersions,
@@ -1928,7 +1924,7 @@
     type GradingStandardItem,
     type LocalGradingRecordItem
   } from '@/api/teacher-scoring'
-  import { ArrowLeft, ArrowRight, Document, Download, WarningFilled } from '@element-plus/icons-vue'
+  import { Document, Download, WarningFilled } from '@element-plus/icons-vue'
   import MetricStatCard from '@/components/MetricStatCard.vue'
   import ScoreDistributionChart from './components/ScoreDistributionChart.vue'
   import TrialGradingResultsPage from './components/TrialGradingResultsPage.vue'
@@ -1936,7 +1932,6 @@
   import { findStandardPaperStructure } from '@/utils/paper-structure'
   import {
     getAssignmentFileRows,
-    getAssignmentQuestionFiles,
     getAssignmentTextRowsForQuestion,
     type AssignmentTextRow
   } from '@/utils/assignment-files'
@@ -1956,7 +1951,7 @@
     type LocalStudentAnswer
   } from '@/utils/scoring-package'
 
-  const ImageList = defineComponent({
+  defineComponent({
     props: {
       images: Array,
       resolve: {
@@ -1991,7 +1986,7 @@
     }
   })
 
-  const RichImageContent = defineComponent({
+  defineComponent({
     props: {
       text: String,
       textClass: {
@@ -2058,7 +2053,7 @@
   })
 
   const router = useRouter()
-  const userStore = useUserStore()
+  useUserStore()
 
   // 试卷包详情页模式：trial=只显示试阅入口 / formal=只显示评阅入口 / 空=纯查看（不显示任何执行入口）
   const scoringMode = computed<'trial' | 'formal' | ''>(() => {
@@ -2087,29 +2082,11 @@
   const selectedPaperStudentNos = ref<string[]>([])
   const formalBatchSize = ref(100)
   const selectedFormalBatchIndex = ref(0)
-  const standardDialogVisible = ref(false)
-  const standardSaving = ref(false)
   const latestStandardVersion = ref(0)
-  const standardItems = ref<StandardFormItem[]>([])
-  const mcpLoading = ref(false)
-  const mcpServices = ref<McpServiceInfo[]>([])
   const latestStandard = ref<ExamGradingStandard | null>(null)
-  const standardDialogMode = ref<'create' | 'view'>('create')
-  const editingQuestionNo = ref('')
-  const standardMajorMcpSelections = ref<Record<string, Array<string | number>>>({})
   const gradingRecords = ref<LocalGradingRecordItem[]>([])
   const gradingStandardVersions = ref<ExamGradingStandard[]>([])
-  const originalStandardItemMap = ref<Record<string, GradingStandardItem | undefined>>({})
-  const questionStandardVersions = ref<QuestionStandardVersion[]>([])
-  const currentQuestionVersionIndex = ref(0)
   const gradingTemplates = ref<ExamGradingTemplate[]>([])
-  const templateDialogVisible = ref(false)
-  const templateSaving = ref(false)
-  const templateSelections = ref<Record<string, string | undefined>>({})
-  const templateForm = ref({
-    template_name: '科目考试阅卷模板',
-    description: ''
-  })
 
   const formalDialogVisible = ref(false)
   const formalResultDrawerVisible = ref(false)
@@ -2187,13 +2164,6 @@
     { immediate: true }
   )
 
-  interface StandardFormItem extends Omit<GradingStandardItem, 'mcp_service_id'> {
-    local_id: string
-    // 多选 MCP：表单用数组编辑，提交时合并为逗号分隔的 mcp_service_id
-    mcp_service_id: string | number | ''
-    mcp_service_ids: Array<string | number>
-  }
-
   interface QuestionStandardVersion {
     standard_id: number
     source_standard_version_no: number
@@ -2202,24 +2172,6 @@
     item: GradingStandardItem
   }
 
-  const nextStandardVersion = computed(() => latestStandardVersion.value + 1)
-  const currentQuestionStandardVersion = computed(
-    () => questionStandardVersions.value[currentQuestionVersionIndex.value] || null
-  )
-  const currentQuestionDisplayVersion = computed(
-    () => currentQuestionStandardVersion.value?.version_no || 0
-  )
-  const canViewPreviousQuestionStandard = computed(
-    () => standardDialogMode.value === 'view' && currentQuestionVersionIndex.value > 0
-  )
-  const canViewNextQuestionStandard = computed(
-    () =>
-      standardDialogMode.value === 'view' &&
-      currentQuestionVersionIndex.value < questionStandardVersions.value.length - 1
-  )
-  const standardDialogTitle = computed(() =>
-    standardDialogMode.value === 'view' ? '本题评阅标准' : '新增阅卷标准'
-  )
   const paperSummaryDetailTitle = computed(() => {
     if (!paperSummaryDetailRow.value) {
       return paperSummaryDetailMode.value === 'trial' ? '试阅结果详情' : '正式结果详情'
@@ -2279,26 +2231,6 @@
     return rows
   })
 
-  const selectedTemplateCount = computed(
-    () =>
-      templateQuestionRows.value.filter((row) => Boolean(templateSelections.value[row.question_no]))
-        .length
-  )
-
-  const getMcpServiceValue = (service: McpServiceInfo) => service.service_uuid || service.id
-
-  const supportedQuestionTypeValues = ['short_answer', 'image', 'operation', 'code', 'file']
-
-  const getMcpServiceLabel = (service: McpServiceInfo) => {
-    const name =
-      service.service_name ||
-      service.name ||
-      service.module_name ||
-      service.service_uuid ||
-      String(service.id)
-    const status = service.status ? ` / ${service.status}` : ''
-    return `${name}${status}`
-  }
   const filteredStudents = computed(() => {
     const students = localPackage.value?.students || []
     const keyword = searchKeyword.value.trim().toLowerCase()
@@ -2419,11 +2351,6 @@
   const getDisplayRecord = (studentNo: string, questionNo: string) =>
     getRecordForMode(studentNo, questionNo, scoringMode.value)
 
-  const getTopicDisplayRecord = (studentNo: string, topicIndex: number) => {
-    const topicNo = String(topicIndex + 1)
-    return getDisplayRecord(studentNo, topicNo) || getDisplayRecord(studentNo, `${topicNo}.1`)
-  }
-
   // 指定模式的单题得分：只取该模式的评分记录，没有记录即为暂无（不回退题目 JSON 里的历史分数）
   const getQuestionScoreValueForMode = (
     studentNo: string,
@@ -2431,20 +2358,6 @@
     subIndex: number,
     mode: 'trial' | 'formal'
   ) => numericScore(getRecordForMode(studentNo, getQuestionNo(topicIndex, subIndex), mode)?.score)
-
-  const getDisplayedQuestionScoreValue = (
-    studentNo: string,
-    topicIndex: number,
-    subIndex: number
-  ) => {
-    const mode = scoringMode.value === 'trial' ? 'trial' : 'formal'
-    return getQuestionScoreValueForMode(studentNo, topicIndex, subIndex, mode)
-  }
-
-  const getDisplayedQuestionScore = (studentNo: string, topicIndex: number, subIndex: number) => {
-    const score = getDisplayedQuestionScoreValue(studentNo, topicIndex, subIndex)
-    return score === null ? '暂无' : formatScoreValue(score)
-  }
 
   const getQuestionCommentForMode = (
     studentNo: string,
@@ -2454,11 +2367,6 @@
   ) => {
     const record = getRecordForMode(studentNo, getQuestionNo(topicIndex, subIndex), mode)
     return record?.grading_desc || '暂无评语'
-  }
-
-  const getDisplayedQuestionComment = (studentNo: string, topicIndex: number, subIndex: number) => {
-    const mode = scoringMode.value === 'trial' ? 'trial' : 'formal'
-    return getQuestionCommentForMode(studentNo, topicIndex, subIndex, mode)
   }
 
   const hasQuestionRecordForMode = (
@@ -2516,23 +2424,6 @@
     return subQuestions.some((_: any, subIndex: number) =>
       Boolean(getRecordForMode(studentNo, getQuestionNo(topicIndex, subIndex), mode))
     )
-  }
-
-  const getDisplayedTopicScore = (studentNo: string, topicIndex: number, topic: any) => {
-    const subQuestions = topic?.sub_question || []
-    const scores = subQuestions.length
-      ? subQuestions
-          .map((_: any, subIndex: number) =>
-            getDisplayedQuestionScoreValue(studentNo, topicIndex, subIndex)
-          )
-          .filter((score: number | null): score is number => score !== null)
-      : [
-          numericScore(getTopicDisplayRecord(studentNo, topicIndex)?.score) ??
-            numericScore(topic?.score)
-        ].filter((score): score is number => score !== null)
-    return scores.length
-      ? formatScoreValue(scores.reduce((sum: number, score: number) => sum + score, 0))
-      : '暂无'
   }
 
   const hasSavedRecord = (studentNo: string, topicIndex: number, subIndex: number) => {
@@ -2675,12 +2566,6 @@
     )
   }
 
-  const getQuestionStandard = (topicIndex: number, subIndex: number) => {
-    const questionNo = getQuestionNo(topicIndex, subIndex)
-    const versions = getQuestionStandardVersions(questionNo)
-    return versions[versions.length - 1]?.item || null
-  }
-
   // 版本号仅在为正整数时有效；null/undefined/0 都视为未记录
   const positiveVersionNo = (value: unknown) => {
     const versionNo = Number(value)
@@ -2703,24 +2588,6 @@
     return matched?.version_no ?? positiveVersionNo(record.question_version_no)
   }
 
-  const applyCurrentQuestionStandardVersion = () => {
-    const current = currentQuestionStandardVersion.value
-    if (!current) return
-    standardItems.value = [cloneStandardItem(current.item)]
-  }
-
-  const viewPreviousQuestionStandard = () => {
-    if (!canViewPreviousQuestionStandard.value) return
-    currentQuestionVersionIndex.value -= 1
-    applyCurrentQuestionStandardVersion()
-  }
-
-  const viewNextQuestionStandard = () => {
-    if (!canViewNextQuestionStandard.value) return
-    currentQuestionVersionIndex.value += 1
-    applyCurrentQuestionStandardVersion()
-  }
-
   // 多选 MCP：mcp_service_id 以逗号分隔存储，表单内用数组编辑
   const splitMcpServiceIds = (value?: string | number | null): Array<string | number> => {
     const text = String(value ?? '').trim()
@@ -2729,86 +2596,6 @@
       .split(',')
       .map((part) => part.trim())
       .filter(Boolean)
-  }
-
-  const joinMcpServiceIds = (ids: Array<string | number>): string =>
-    ids
-      .map((id) => String(id).trim())
-      .filter(Boolean)
-      .join(',')
-
-  const getTopicNoFromQuestionNo = (questionNo?: string) => {
-    const normalized = normalizeQuestionNo(String(questionNo || '').trim())
-    return normalized.split('.', 1)[0] || normalized
-  }
-
-  const cloneStandardItem = (item: GradingStandardItem): StandardFormItem => ({
-    local_id: `${Date.now()}_${Math.random().toString(16).slice(2)}`,
-    item_id: item.item_id,
-    question_no: item.question_no || '',
-    question_type: item.question_type || 'short_answer',
-    mcp_service_id: item.mcp_service_id || '',
-    mcp_service_ids: splitMcpServiceIds(item.mcp_service_id),
-    mcp_service_name: item.mcp_service_name || '',
-    reference_answer: item.reference_answer || '',
-    grading_criteria: item.grading_criteria || '',
-    question_version_no: item.question_version_no,
-    source_standard_version_no: item.source_standard_version_no,
-    mcp_params: item.mcp_params || {}
-  })
-
-  const standardMajorGroups = computed(() => {
-    const groups = new Map<string, { topicNo: string; questionCount: number }>()
-    standardItems.value.forEach((item) => {
-      const topicNo = getTopicNoFromQuestionNo(item.question_no)
-      if (!topicNo) return
-      const group = groups.get(topicNo) || { topicNo, questionCount: 0 }
-      group.questionCount += 1
-      groups.set(topicNo, group)
-    })
-    return Array.from(groups.values()).sort(
-      (left, right) => Number(left.topicNo) - Number(right.topicNo)
-    )
-  })
-
-  const getMcpServiceNamesByIds = (ids: Array<string | number>) =>
-    ids
-      .map((id) => {
-        const service = mcpServices.value.find(
-          (serviceItem) => String(getMcpServiceValue(serviceItem)) === String(id)
-        )
-        return service ? getMcpServiceLabel(service) : ''
-      })
-      .filter(Boolean)
-      .join('、')
-
-  const applyMajorMcpToItem = (item: StandardFormItem) => {
-    const topicNo = getTopicNoFromQuestionNo(item.question_no)
-    const ids = standardMajorMcpSelections.value[topicNo] || []
-    item.mcp_service_ids = [...ids]
-    item.mcp_service_id = joinMcpServiceIds(ids)
-    item.mcp_service_name = getMcpServiceNamesByIds(ids)
-  }
-
-  const syncStandardMajorMcpSelection = (topicNo: string) => {
-    standardItems.value
-      .filter((item) => getTopicNoFromQuestionNo(item.question_no) === topicNo)
-      .forEach((item) => applyMajorMcpToItem(item))
-  }
-
-  const syncAllStandardMajorMcpSelections = () => {
-    standardItems.value.forEach((item) => applyMajorMcpToItem(item))
-  }
-
-  const initializeStandardMajorMcpSelections = () => {
-    const nextSelections: Record<string, Array<string | number>> = {}
-    standardItems.value.forEach((item) => {
-      const topicNo = getTopicNoFromQuestionNo(item.question_no)
-      if (!topicNo || nextSelections[topicNo]?.length) return
-      nextSelections[topicNo] = splitMcpServiceIds(item.mcp_service_id)
-    })
-    standardMajorMcpSelections.value = nextSelections
-    syncAllStandardMajorMcpSelections()
   }
 
   // 搜索唯一命中考生时视为“定位”：翻页基于完整考生序列，便于前后连续切换；
@@ -3544,17 +3331,6 @@
       console.error('获取历史评分结果失败', error)
     }
   }
-  const resolveImageUrl = (imagePath?: string) => {
-    const resolved = imageResolver.value?.resolve(imagePath)
-    if (resolved) return resolved
-    const normalized = imageReference(imagePath)
-    const localId = localPackage.value?.local_package_id
-    if (!normalized || !localId) return ''
-    const filePath = /^media\//i.test(normalized) ? `parsed/${normalized}` : normalized
-    const url = `${apiPrefix}/teacher-scoring/subjects/${route.params.subjectId}/exams/${route.params.examId}/local-packages/${localId}/files?path=${encodeURIComponent(filePath)}`
-    const token = userStore.accessToken.replace(/^Bearer\s+/i, '')
-    return token ? `${url}&access_token=${encodeURIComponent(token)}` : url
-  }
 
   const getDisplayText = (value?: string) => stripEmbeddedImageMarkers(value)
 
@@ -3594,10 +3370,6 @@
     return uniqueStrings(question?.images || []).filter(
       (image) => !embedded.has(String(image).toLowerCase())
     )
-  }
-
-  const previewImage = (url: string) => {
-    previewUrl.value = url
   }
 
   const closePreview = () => {
@@ -3645,49 +3417,7 @@
     })
   }
 
-  const isQuestionSelected = (studentNo: string, topicIndex: number, subIndex: number) =>
-    selectedQuestionKeys.value.includes(makeQuestionKey(studentNo, topicIndex, subIndex))
-
-  const toggleQuestionSelection = (
-    studentNo: string,
-    topicIndex: number,
-    subIndex: number,
-    checked: boolean
-  ) => {
-    const key = makeQuestionKey(studentNo, topicIndex, subIndex)
-    if (checked) {
-      const questionIdentity = `${topicIndex + 1}__${subIndex + 1}`
-      const selectedQuestionIdentities = new Set(
-        selectedQuestionKeys.value.map((selectedKey) => {
-          const parts = selectedKey.split('__')
-          const selectedSubIndex = parts.pop()
-          const selectedTopicIndex = parts.pop()
-          return `${selectedTopicIndex}__${selectedSubIndex}`
-        })
-      )
-      if (selectedQuestionIdentities.size && !selectedQuestionIdentities.has(questionIdentity)) {
-        ElMessage.warning('一次批量试阅只能选择同一道题，请先取消其他题目')
-        return
-      }
-      if (!selectedQuestionKeys.value.includes(key))
-        selectedQuestionKeys.value = [...selectedQuestionKeys.value, key]
-      return
-    }
-    selectedQuestionKeys.value = selectedQuestionKeys.value.filter((item) => item !== key)
-  }
-
-  const getQuestionSelectionIdentity = (key: string) => {
-    const parts = key.split('__')
-    const subIndex = parts.pop()
-    const topicIndex = parts.pop()
-    return `${topicIndex}__${subIndex}`
-  }
-
   /** 题目右上角的快捷试阅入口：只试阅当前考生当前题目，不改变批量试阅选择状态。 */
-  const startQuestionTrial = (topicIndex: number, topic: any, subIndex?: number) => {
-    if (scoringMode.value !== 'trial' || !currentStudent.value) return
-    goToTopicGrading('sub-trial', topicIndex, topic, subIndex)
-  }
 
   const getSummaryQuestion = (row: { paperRow?: PaperSummaryRow | null }, questionNo: string) =>
     row.paperRow?.questions.find((question) =>
@@ -4042,47 +3772,6 @@
     })
   }
 
-  const getTopicQuestionKeys = (studentNo: string, topicIndex: number, topic: any): string[] => {
-    const subQuestions = topic?.sub_question || []
-    if (!subQuestions.length) return [makeQuestionKey(studentNo, topicIndex, -1)]
-    return subQuestions.map((_: any, subIndex: number) =>
-      makeQuestionKey(studentNo, topicIndex, subIndex)
-    )
-  }
-
-  const goToTopicGrading = (mode: string, topicIndex: number, topic: any, subIndex?: number) => {
-    if (!currentStudent.value) return
-    const targets =
-      subIndex === undefined
-        ? getTopicQuestionKeys(currentStudent.value.student_no, topicIndex, topic)
-        : [makeQuestionKey(currentStudent.value.student_no, topicIndex, subIndex)]
-    if (!targets.length) {
-      ElMessage.warning('当前大题没有可评阅的小题')
-      return
-    }
-    rememberPageContext()
-    const routePackageId = localPackage.value?.local_package_id
-      ? `local_${localPackage.value.local_package_id}`
-      : packageId.value
-    // 试阅单题在本页内执行，不跳转配置页
-    runGradingInline({
-      name: 'teacher-grading-placeholder',
-      params: {
-        subjectId: route.params.subjectId,
-        examId: route.params.examId,
-        packageId: routePackageId
-      },
-      query: {
-        mode,
-        studentNo: currentStudent.value.student_no,
-        topic: String(topicIndex + 1),
-        targets: targets.join(','),
-        standardId: route.query.standardId ? String(route.query.standardId) : undefined,
-        auto: '1'
-      }
-    })
-  }
-
   const gradingEmbedUrl = ref('')
   const gradingEmbedLoading = ref(false)
   const temporaryTrialResults = ref<any[] | null>(null)
@@ -4319,30 +4008,6 @@
     temporaryTrialResults.value = null
   }
 
-  const loadMcpServices = async () => {
-    if (mcpServices.value.length || mcpLoading.value) return
-    mcpLoading.value = true
-    try {
-      const response = await listServices(undefined, true)
-      const responseData = response.data as
-        | McpServiceInfo[]
-        | { items?: McpServiceInfo[] }
-        | undefined
-      if (Array.isArray(responseData)) {
-        mcpServices.value = responseData
-      } else if (Array.isArray(responseData?.items)) {
-        mcpServices.value = responseData.items
-      } else {
-        mcpServices.value = []
-      }
-    } catch (error) {
-      console.error('获取MCP服务失败', error)
-      ElMessage.error('获取MCP服务失败')
-    } finally {
-      mcpLoading.value = false
-    }
-  }
-
   const loadLatestStandard = async () => {
     try {
       const response = await getLatestGradingStandard(
@@ -4384,371 +4049,6 @@
     }
   }
 
-  const questionTypeLabelMap: Record<string, string> = {
-    short_answer: '简答题',
-    image: '图片题',
-    operation: '操作题',
-    code: '代码题',
-    file: '文件题',
-    // 兼容已经保存的旧阅卷标准，新建标准不会再提供这些选项。
-    subjective: '主观题',
-    calculation: '计算题'
-  }
-
-  const getQuestionTypeLabel = (value?: string) => {
-    const key = String(value || '').trim()
-    return questionTypeLabelMap[key] || key || '未设置类型'
-  }
-
-  const normalizeCriteriaText = (value?: string) =>
-    String(value || '')
-      .replace(/\s+/g, ' ')
-      .trim()
-
-  const getTemplateStandardOptions = (questionNo: string) => {
-    return getQuestionStandardVersions(questionNo).map((version) => {
-      const questionTypeLabel = getQuestionTypeLabel(version.item.question_type)
-      const gradingCriteria = normalizeCriteriaText(version.item.grading_criteria)
-      const shortCriteria =
-        gradingCriteria.length > 42 ? `${gradingCriteria.slice(0, 42)}...` : gradingCriteria
-      const versionLabel = `本题 V${version.version_no}`
-      return {
-        value: `${version.standard_id}:${version.item.item_id || version.version_no}`,
-        label: `${versionLabel} / ${questionTypeLabel}${shortCriteria ? ` / ${shortCriteria}` : ''}`,
-        versionLabel,
-        questionTypeLabel,
-        gradingCriteria
-      }
-    })
-  }
-  const openTemplateDialog = async () => {
-    templateDialogVisible.value = true
-    templateForm.value = {
-      template_name: '科目考试阅卷模板',
-      description: ''
-    }
-    templateSelections.value = {}
-    await Promise.all([loadGradingStandardVersions(), loadGradingTemplates()])
-    templateQuestionRows.value.forEach((row) => {
-      const options = getTemplateStandardOptions(row.question_no)
-      if (options.length) {
-        templateSelections.value[row.question_no] = options[0].value
-      }
-    })
-  }
-
-  const saveGradingTemplate = async () => {
-    const selectedItems = templateQuestionRows.value
-      .map((row) => {
-        const selectedValue = templateSelections.value[row.question_no]
-        const [standardIdText, itemIdText] = String(selectedValue || '').split(':')
-        const standardId = Number(standardIdText || 0)
-        const itemId = Number(itemIdText || 0)
-        return {
-          question_no: row.question_no,
-          standard_id: standardId || undefined,
-          item_id: itemId || undefined
-        }
-      })
-      .filter(
-        (item): item is { question_no: string; standard_id: number; item_id: number | undefined } =>
-          Boolean(item.standard_id)
-      )
-
-    if (!selectedItems.length) {
-      ElMessage.warning('请至少选择一道题的评阅标准版本')
-      return
-    }
-    if (selectedItems.length !== templateQuestionRows.value.length) {
-      ElMessage.warning('请为每道题选择评阅标准版本')
-      return
-    }
-
-    templateSaving.value = true
-    try {
-      const response = await createGradingTemplate(
-        String(route.params.subjectId),
-        String(route.params.examId),
-        {
-          template_name: templateForm.value.template_name || '科目考试阅卷模板',
-          description: templateForm.value.description,
-          template_items: selectedItems
-        }
-      )
-      if (response.code === 0 || response.code === 200) {
-        ElMessage.success('科目考试阅卷模板保存成功')
-        templateDialogVisible.value = false
-        await loadGradingTemplates()
-      } else {
-        ElMessage.error(response.message || '保存阅卷模板失败')
-      }
-    } catch (error: any) {
-      console.error('保存阅卷模板失败', error)
-      ElMessage.error(error?.response?.data?.message || error?.message || '保存阅卷模板失败')
-    } finally {
-      templateSaving.value = false
-    }
-  }
-  const makeLocalId = () => `${Date.now()}_${Math.random().toString(16).slice(2)}`
-
-  const createEmptyStandardItem = (row?: TemplateQuestionRow): StandardFormItem => ({
-    local_id: makeLocalId(),
-    question_no: row?.question_no || '',
-    question_text: row?.question_text || '',
-    question_type: 'short_answer',
-    mcp_service_id: '',
-    mcp_service_ids: [],
-    mcp_service_name: '',
-    reference_answer: '',
-    grading_criteria: '',
-    question_version_no: 1,
-    source_standard_version_no: nextStandardVersion.value,
-    mcp_params: {}
-  })
-
-  const getOriginalStandardItem = (questionNo: string) =>
-    originalStandardItemMap.value[String(questionNo || '').trim()]
-
-  const normalizeStandardText = (value?: string | number) =>
-    String(value ?? '')
-      .replace(/\s+/g, ' ')
-      .trim()
-
-  const stableStringify = (value: any): string => {
-    if (value === null || typeof value !== 'object') return JSON.stringify(value ?? '')
-    if (Array.isArray(value)) return `[${value.map((item) => stableStringify(item)).join(',')}]`
-    return `{${Object.keys(value)
-      .sort()
-      .map((key) => `${JSON.stringify(key)}:${stableStringify(value[key])}`)
-      .join(',')}}`
-  }
-
-  const normalizeMcpParams = (value?: Record<string, any>) => {
-    if (!value || typeof value !== 'object') return ''
-    return stableStringify(value)
-  }
-
-  const isStandardItemChanged = (item: StandardFormItem) => {
-    const original = getOriginalStandardItem(item.question_no)
-    if (!original) return true
-    return (
-      normalizeStandardText(item.question_type) !== normalizeStandardText(original.question_type) ||
-      String(item.mcp_service_id || '') !== String(original.mcp_service_id || '') ||
-      normalizeStandardText(item.reference_answer) !==
-        normalizeStandardText(original.reference_answer) ||
-      normalizeStandardText(item.grading_criteria) !==
-        normalizeStandardText(original.grading_criteria) ||
-      normalizeMcpParams(item.mcp_params) !== normalizeMcpParams(original.mcp_params)
-    )
-  }
-
-  const getMaxQuestionVersionNo = (questionNo: string) =>
-    getQuestionStandardVersions(questionNo).reduce(
-      (max, version) => Math.max(max, Number(version.version_no || 0)),
-      0
-    )
-
-  const getNextQuestionVersionNo = (questionNo: string) =>
-    Math.max(1, getMaxQuestionVersionNo(questionNo) + 1)
-
-  const getStandardCurrentVersionLabel = (item: StandardFormItem) => {
-    const original = getOriginalStandardItem(item.question_no)
-    const version =
-      standardDialogMode.value === 'view'
-        ? Number(item.question_version_no || currentQuestionDisplayVersion.value || 0)
-        : Number(original?.question_version_no || getMaxQuestionVersionNo(item.question_no) || 0)
-    return version > 0 ? `当前版本：V${version}` : '当前版本：暂无'
-  }
-
-  const getStandardSaveVersionLabel = (item: StandardFormItem) => {
-    const original = getOriginalStandardItem(item.question_no)
-    if (!original) return '保存后：新建 V1'
-    const currentVersion = Number(
-      original.question_version_no || getMaxQuestionVersionNo(item.question_no) || 1
-    )
-    if (!isStandardItemChanged(item)) return `保存后：沿用 V${currentVersion}`
-    return `保存后：另存 V${getNextQuestionVersionNo(item.question_no)}`
-  }
-
-  const getStandardSaveTagType = (item: StandardFormItem) => {
-    const original = getOriginalStandardItem(item.question_no)
-    if (!original) return 'success'
-    return isStandardItemChanged(item) ? 'warning' : 'info'
-  }
-
-  const buildStandardItemsFromQuestions = () => {
-    const nextMap: Record<string, GradingStandardItem | undefined> = {}
-    const items = templateQuestionRows.value.map((row) => {
-      const versions = getQuestionStandardVersions(row.question_no)
-      const latestQuestionStandard = versions[versions.length - 1]
-      if (!latestQuestionStandard) {
-        return createEmptyStandardItem(row)
-      }
-      nextMap[row.question_no] = latestQuestionStandard.item
-      return {
-        ...cloneStandardItem(latestQuestionStandard.item),
-        question_no: row.question_no,
-        question_text: row.question_text || latestQuestionStandard.item.question_text || '',
-        reference_answer: latestQuestionStandard.item.reference_answer || '',
-        grading_criteria: latestQuestionStandard.item.grading_criteria || ''
-      }
-    })
-    originalStandardItemMap.value = nextMap
-    standardItems.value = items
-    if (standardDialogMode.value === 'create') {
-      initializeStandardMajorMcpSelections()
-    }
-  }
-
-  const syncStandardMcpName = (item: StandardFormItem) => {
-    // 多选：把选中的服务 id 合并回 mcp_service_id，名称按顺序拼接
-    item.mcp_service_id = joinMcpServiceIds(item.mcp_service_ids || [])
-    const names = (item.mcp_service_ids || [])
-      .map((id) => {
-        const service = mcpServices.value.find(
-          (serviceItem) => String(getMcpServiceValue(serviceItem)) === String(id)
-        )
-        return service ? getMcpServiceLabel(service) : ''
-      })
-      .filter(Boolean)
-    item.mcp_service_name = names.join('、')
-  }
-
-  const openStandardDialog = async () => {
-    standardDialogMode.value = 'create'
-    editingQuestionNo.value = ''
-    questionStandardVersions.value = []
-    currentQuestionVersionIndex.value = 0
-    standardDialogVisible.value = true
-    await Promise.all([loadMcpServices(), loadLatestStandard(), loadGradingStandardVersions()])
-    buildStandardItemsFromQuestions()
-  }
-
-  const openQuestionStandardDialog = async (topicIndex: number, subIndex: number) => {
-    await Promise.all([loadMcpServices(), loadLatestStandard(), loadGradingStandardVersions()])
-    const questionNo = getQuestionNo(topicIndex, subIndex)
-    const versions = getQuestionStandardVersions(questionNo)
-    if (!versions.length) {
-      ElMessage.warning('未找到本题阅卷标准')
-      return
-    }
-    standardDialogMode.value = 'view'
-    editingQuestionNo.value = questionNo
-    questionStandardVersions.value = versions
-    currentQuestionVersionIndex.value = versions.length - 1
-    originalStandardItemMap.value = { [questionNo]: versions[versions.length - 1].item }
-    applyCurrentQuestionStandardVersion()
-    standardDialogVisible.value = true
-  }
-
-  const toPayloadStandardItem = (
-    item: StandardFormItem,
-    questionVersionNo: number,
-    sourceStandardVersionNo: number
-  ): GradingStandardItem => ({
-    item_id: item.item_id,
-    question_no: String(item.question_no || '').trim(),
-    question_text: item.question_text || '',
-    question_type: item.question_type,
-    // 多选 MCP 以逗号分隔存储
-    mcp_service_id: joinMcpServiceIds(
-      item.mcp_service_ids || splitMcpServiceIds(item.mcp_service_id)
-    ),
-    mcp_service_name: item.mcp_service_name || '',
-    reference_answer: item.reference_answer || '',
-    grading_criteria: item.grading_criteria || '',
-    question_version_no: questionVersionNo,
-    source_standard_version_no: sourceStandardVersionNo,
-    mcp_params: item.mcp_params || {}
-  })
-
-  const saveStandard = async () => {
-    if (!standardItems.value.length) {
-      ElMessage.warning('当前试卷包没有可保存的题目')
-      return
-    }
-    syncAllStandardMajorMcpSelections()
-
-    for (const group of standardMajorGroups.value) {
-      if (!standardMajorMcpSelections.value[group.topicNo]?.length) {
-        ElMessage.warning(`大题 ${group.topicNo} 请选择 MCP`)
-        return
-      }
-    }
-
-    for (let index = 0; index < standardItems.value.length; index += 1) {
-      const item = standardItems.value[index]
-      const questionNo = String(item.question_no || '').trim()
-      if (!questionNo) {
-        ElMessage.warning(`第 ${index + 1} 题缺少题号，请检查试卷包解析结果`)
-        return
-      }
-      if (!item.question_type) {
-        ElMessage.warning(`题号 ${questionNo} 请选择试题类型`)
-        return
-      }
-    }
-
-    const nextWholeVersion = nextStandardVersion.value
-    let createdCount = 0
-    let changedCount = 0
-    let unchangedCount = 0
-    const payloadItems = standardItems.value.map((item) => {
-      syncStandardMcpName(item)
-      const original = getOriginalStandardItem(item.question_no)
-      if (!original) {
-        createdCount += 1
-        return toPayloadStandardItem(item, 1, nextWholeVersion)
-      }
-      if (!isStandardItemChanged(item)) {
-        unchangedCount += 1
-        return toPayloadStandardItem(
-          {
-            ...cloneStandardItem(original),
-            question_text: item.question_text || original.question_text || ''
-          },
-          Number(original.question_version_no || getMaxQuestionVersionNo(item.question_no) || 1),
-          Number(original.source_standard_version_no || latestStandardVersion.value || 1)
-        )
-      }
-      changedCount += 1
-      return toPayloadStandardItem(
-        { ...item, item_id: undefined },
-        getNextQuestionVersionNo(item.question_no),
-        nextWholeVersion
-      )
-    })
-
-    if (!createdCount && !changedCount) {
-      ElMessage.info('未检测到改动，已有题目评阅标准保持原版本')
-      return
-    }
-
-    standardSaving.value = true
-    try {
-      const response = await createGradingStandard(
-        String(route.params.subjectId),
-        String(route.params.examId),
-        {
-          standard_items: payloadItems
-        }
-      )
-      latestStandard.value = response.data || null
-      latestStandardVersion.value = Number(response.data?.version_no || nextWholeVersion)
-      await loadGradingStandardVersions()
-      buildStandardItemsFromQuestions()
-      standardDialogVisible.value = false
-      ElMessage.success(
-        `阅卷标准已保存：新增 ${createdCount} 题，另存新版 ${changedCount} 题，沿用 ${unchangedCount} 题`
-      )
-    } catch (error: any) {
-      console.error('保存阅卷标准失败', error)
-      ElMessage.error(error?.response?.data?.message || error?.message || '保存阅卷标准失败')
-    } finally {
-      standardSaving.value = false
-    }
-  }
-
   const parseScoreNumber = (value: any): number | null => {
     if (value === undefined || value === null || value === '') return null
     const matched = String(value).match(/(\d+(?:\.\d+)?)/)
@@ -4773,8 +4073,6 @@
     }
   }
 
-  const getTemplateById = (templateId?: number) =>
-    gradingTemplates.value.find((item) => item.template_id === templateId) || null
   const selectedFormalTemplate = computed<ExamGradingTemplate | null>(() => {
     const latest = new Map<string, any>()
     gradingStandardVersions.value
@@ -4806,15 +4104,6 @@
   const getQuestionAnswerText = (question: any) => getDisplayText(question?.answer)
   // 题目归属匹配（精确题号 → 前缀 → PR/DW 等编码关键词 → 大题顺序映射）
   // 统一放在 utils/assignment-files.ts，与试阅、考生详情页共用同一套规则。
-  const getExtractedQuestionFiles = (studentNo: string, questionNo: string, questionText = '') => {
-    const normalizedStudentNo = String(studentNo || '').trim()
-    const assignment =
-      candidateAssignmentMap.value[normalizedStudentNo] ||
-      Object.entries(candidateAssignmentMap.value).find(
-        ([key]) => key.trim() === normalizedStudentNo
-      )?.[1]
-    return getAssignmentQuestionFiles(assignment, questionNo, questionText)
-  }
   const getExtractedQuestionFileRows = (
     studentNo: string,
     questionNo: string,
@@ -5354,9 +4643,6 @@
   })
 
   const getPaperMaxTotal = () => standardPaperMaxScore.value
-  const formalTotalTargets = computed(
-    () => (localPackage.value?.students.length || 0) * formalQuestionNos.value.length
-  )
   const trialScopedRecords = computed(() => {
     const questionNos = new Set(formalQuestionNos.value)
     const studentNos = new Set(
@@ -6044,23 +5330,6 @@
     )
   )
 
-  const trialStats = computed(() => {
-    const scores = trialScopedRecords.value
-      .map((item) => numericScore(item.score))
-      .filter((score): score is number => score !== null)
-    const avg = scores.length
-      ? Number((scores.reduce((sum, score) => sum + score, 0) / scores.length).toFixed(2))
-      : '-'
-    return {
-      studentCount: localPackage.value?.students.length || 0,
-      totalTargets: formalTotalTargets.value,
-      gradedCount: trialScopedRecords.value.length,
-      avgScore: avg,
-      maxScore: scores.length ? Math.max(...scores) : '-',
-      minScore: scores.length ? Math.min(...scores) : '-'
-    }
-  })
-
   const REVIEW_EXCEPTION_THRESHOLD_SCORE = 10
 
   const getDisplayQuestionText = (questionNo: string) => {
@@ -6358,23 +5627,6 @@
       formalStudentComparePage.value = formalStudentCompareTotalPages.value
   })
 
-  const formalStats = computed(() => {
-    const scores = formalScopedRecords.value
-      .map((item) => numericScore(item.score))
-      .filter((score): score is number => score !== null)
-    const avg = scores.length
-      ? Number((scores.reduce((sum, score) => sum + score, 0) / scores.length).toFixed(2))
-      : '-'
-    return {
-      studentCount: localPackage.value?.students.length || 0,
-      totalTargets: formalTotalTargets.value,
-      gradedCount: formalScopedRecords.value.length,
-      avgScore: avg,
-      maxScore: scores.length ? Math.max(...scores) : '-',
-      minScore: scores.length ? Math.min(...scores) : '-'
-    }
-  })
-
   const formalQuestionStats = computed(() =>
     formalQuestionNos.value.map((questionNo) => {
       const records = (localPackage.value?.students || [])
@@ -6452,16 +5704,16 @@
 
 <style scoped>
   .package-detail-page {
+    box-sizing: border-box;
     width: 100%;
     max-width: none;
-    box-sizing: border-box;
     padding: 20px;
     font-size: 15px;
   }
 
   .package-detail-page > .el-card {
-    width: 100%;
     box-sizing: border-box;
+    width: 100%;
   }
 
   .package-detail-page.is-temporary-trial {
@@ -6471,10 +5723,10 @@
 
   /* 试阅/正式结果独立页面（替代原抽屉展示） */
   .result-page-panel {
+    padding: 16px 20px 24px;
     background: #fff;
     border-radius: 10px;
-    padding: 16px 20px 24px;
-    box-shadow: 0 1px 4px rgba(15, 23, 42, 0.08);
+    box-shadow: 0 1px 4px rgb(15 23 42 / 8%);
   }
 
   .result-page-header {
@@ -6503,21 +5755,21 @@
   .viewer-toolbar,
   .pagination-actions {
     display: flex;
-    align-items: center;
     gap: 8px;
+    align-items: center;
   }
 
   .viewer-toolbar {
-    margin-bottom: 18px;
     flex-wrap: wrap;
+    margin-bottom: 18px;
   }
 
   .trial-toolbar-left,
   .trial-toolbar-right {
     display: flex;
-    align-items: center;
-    gap: 8px;
     flex-wrap: wrap;
+    gap: 8px;
+    align-items: center;
   }
 
   .trial-toolbar-left {
@@ -6531,9 +5783,9 @@
 
   .trial-selection-hint {
     margin-left: 10px;
-    white-space: nowrap;
     font-size: 13px;
     color: #e6a23c;
+    white-space: nowrap;
   }
 
   /* 考生答案抽取字段大框（与考生评阅详情页同款样式） */
@@ -6542,9 +5794,9 @@
     flex-direction: column;
     gap: 8px;
     padding: 12px 14px;
+    background: #f8fafc;
     border: 1px solid #d9e2ec;
     border-radius: 8px;
-    background: #f8fafc;
   }
 
   .answer-text-line {
@@ -6554,25 +5806,25 @@
   }
 
   .answer-text-desc {
-    color: #354861;
-    font-weight: 600;
     margin-right: 8px;
+    font-weight: 600;
+    color: #354861;
   }
 
   .answer-text-content {
-    white-space: pre-wrap;
     overflow-wrap: anywhere;
+    white-space: pre-wrap;
   }
 
   .answer-text-source {
-    color: #8b97a8;
     font-size: 12px;
+    color: #8b97a8;
   }
 
   /* 数据库卷等逐题作答文本走 RichImageContent（含图片占位符解析），这里兜底纯文本样式 */
   .answer-text-plain {
-    white-space: pre-wrap;
     overflow-wrap: anywhere;
+    white-space: pre-wrap;
   }
 
   .answer-abnormal-tag {
@@ -6587,13 +5839,13 @@
   }
 
   .trial-toolbar-right {
-    margin-left: auto;
     justify-content: flex-end;
+    margin-left: auto;
   }
 
   .toolbar-label {
-    color: var(--el-text-color-secondary);
     font-size: 13px;
+    color: var(--el-text-color-secondary);
     white-space: nowrap;
   }
 
@@ -6604,10 +5856,9 @@
   .trial-pick-mode-group,
   .formal-selection-mode {
     display: inline-flex;
-    flex-direction: row;
-    align-items: center;
+    flex-flow: row wrap;
     gap: 4px;
-    flex-wrap: wrap;
+    align-items: center;
   }
 
   .formal-grading-progress {
@@ -6616,14 +5867,15 @@
 
   .formal-grading-progress .formal-progress-text {
     margin-top: 6px;
-    color: var(--el-text-color-secondary);
     font-size: 12px;
+    color: var(--el-text-color-secondary);
   }
 
   /* 单选（随机抽取/区间抽取、自选评阅/按批评阅）：选中蓝底圆点+蓝字，与设计稿一致 */
   .trial-pick-mode-group :deep(.el-radio),
   .formal-selection-mode :deep(.el-radio) {
     margin-right: 10px;
+
     --el-radio-input-border-color-hover: var(--el-color-primary);
   }
 
@@ -6638,9 +5890,9 @@
 
   .trial-selection-dialog-hint {
     margin-bottom: 20px;
-    color: var(--el-text-color-secondary);
     font-size: 15px;
     line-height: 1.6;
+    color: var(--el-text-color-secondary);
   }
 
   .trial-selection-summary {
@@ -6649,9 +5901,9 @@
     gap: 20px;
     min-height: 150px;
     padding: 24px 26px;
+    background: var(--el-fill-color-light);
     border: 1px solid var(--el-border-color-lighter);
     border-radius: 8px;
-    background: var(--el-fill-color-light);
   }
 
   .trial-selection-summary-row {
@@ -6690,14 +5942,14 @@
     flex-direction: column;
     gap: 4px;
     padding: 2px 0;
-    white-space: normal;
-    overflow-wrap: anywhere;
     line-height: 1.5;
+    overflow-wrap: anywhere;
+    white-space: normal;
   }
 
   .trial-file-item {
-    white-space: normal;
     overflow-wrap: anywhere;
+    white-space: normal;
   }
 
   .trial-selection-dialog :deep(.el-dialog) {
@@ -6722,26 +5974,26 @@
   }
 
   :deep(.trial-files-column .cell) {
-    white-space: normal;
     line-height: 1.5;
+    white-space: normal;
   }
 
   .batch-toolbar {
     display: flex;
-    align-items: center;
     gap: 8px;
+    align-items: center;
     margin-left: 8px;
   }
 
   .paper-toolbar {
     display: flex;
-    align-items: center;
     flex: 1 1 auto;
+    flex-wrap: wrap;
     gap: 8px;
+    align-items: center;
+    order: 2;
     min-width: 0;
     margin-left: 8px;
-    order: 2;
-    flex-wrap: wrap;
   }
 
   .formal-selection-mode {
@@ -6753,8 +6005,8 @@
   }
 
   .formal-student-pagination {
-    margin-left: auto;
     flex: 0 1 auto;
+    margin-left: auto;
   }
 
   .toolbar-paper-actions {
@@ -6769,8 +6021,8 @@
   }
 
   .paper-batch-label {
-    color: #475569;
     font-size: 14px;
+    color: #475569;
     white-space: nowrap;
   }
 
@@ -6792,27 +6044,27 @@
   }
 
   .paper-range-sep {
-    color: #64748b;
     font-size: 14px;
+    color: #64748b;
     white-space: nowrap;
   }
 
   .selected-count {
-    color: #dc2626;
     font-size: 14px;
     font-weight: 600;
+    color: #dc2626;
   }
 
   .paper-selected-count {
-    color: #475569;
     font-size: 14px;
+    color: #475569;
     white-space: nowrap;
   }
 
   .page-info {
     min-width: 80px;
-    color: #606266;
     font-size: 14px;
+    color: #606266;
     text-align: center;
   }
 
@@ -6830,24 +6082,24 @@
 
   .student-card {
     position: relative;
-    margin-bottom: 12px;
     padding: 12px;
+    margin-bottom: 12px;
+    background: transparent;
     border: 0;
     border-radius: 0;
-    background: transparent;
   }
 
   .student-header {
     display: flex;
+    gap: 12px;
     align-items: center;
     justify-content: space-between;
-    gap: 12px;
     margin-bottom: 12px;
   }
 
   .student-title {
-    color: #111827;
     font-size: 18px;
+    color: #111827;
   }
 
   .score-text,
@@ -6861,8 +6113,8 @@
 
   .meta-text {
     margin-top: 4px;
-    color: #606266;
     font-size: 14px;
+    color: #606266;
   }
 
   .question-block {
@@ -6873,10 +6125,10 @@
 
   .question-block summary {
     display: flex;
+    gap: 8px;
     align-items: center;
     min-height: 44px;
     padding: 0 14px;
-    gap: 8px;
     cursor: pointer;
     outline: none;
   }
@@ -6886,14 +6138,14 @@
     min-width: 0;
     overflow: hidden;
     color: var(--el-text-color-secondary);
-    white-space: nowrap;
     text-overflow: ellipsis;
+    white-space: nowrap;
   }
 
   .question-summary-actions {
     display: inline-flex;
-    align-items: center;
     gap: 8px;
+    align-items: center;
     margin-left: auto;
   }
 
@@ -6911,26 +6163,26 @@
 
   .sub-title-row {
     display: flex;
+    gap: 10px;
     align-items: center;
     justify-content: space-between;
-    gap: 10px;
   }
 
   .sub-title-content {
     display: flex;
-    min-width: 0;
-    align-items: center;
     gap: 8px;
+    align-items: center;
+    min-width: 0;
   }
 
   .question-tag {
     display: inline-block;
-    margin-right: 6px;
     padding: 2px 8px;
-    border-radius: 999px;
-    background: #eef2ff;
-    color: #3730a3;
+    margin-right: 6px;
     font-size: 13px;
+    color: #3730a3;
+    background: #eef2ff;
+    border-radius: 999px;
   }
 
   .score-note {
@@ -6947,8 +6199,8 @@
   }
 
   .question-card {
-    margin: 12px 0;
     padding: 14px 0;
+    margin: 12px 0;
     border: 0;
     border-bottom: 0;
     border-radius: 0;
@@ -6961,9 +6213,9 @@
 
   .question-card-toolbar {
     display: flex;
+    gap: 10px;
     align-items: center;
     justify-content: flex-end;
-    gap: 10px;
     margin-bottom: 10px;
   }
 
@@ -6977,9 +6229,9 @@
   .blank-paper-collapse :deep(.el-collapse-item) {
     margin-bottom: 12px;
     overflow: hidden;
+    background: #fff;
     border: 1px solid #dbe3ef;
     border-radius: 10px;
-    background: #fff;
   }
 
   .blank-paper-collapse :deep(.el-collapse-item:last-child) {
@@ -7001,13 +6253,13 @@
   }
 
   .blank-paper-collapse .section-title {
-    overflow: hidden;
     flex: 1;
     margin: 0 14px;
-    color: var(--el-text-color-secondary);
+    overflow: hidden;
     font-size: 15px;
-    white-space: nowrap;
+    color: var(--el-text-color-secondary);
     text-overflow: ellipsis;
+    white-space: nowrap;
   }
 
   .collapse-question-content {
@@ -7016,10 +6268,10 @@
 
   .steps {
     margin: 10px 0 0 38px;
-    color: var(--el-text-color-secondary);
     font-size: 15px;
-    white-space: pre-wrap;
     line-height: 1.7;
+    color: var(--el-text-color-secondary);
+    white-space: pre-wrap;
   }
 
   .steps span {
@@ -7035,50 +6287,51 @@
 
   .question-head {
     display: flex;
-    align-items: flex-start;
     gap: 10px;
+    align-items: flex-start;
     line-height: 1.6;
   }
 
   .question-head .question-text {
     flex: 1;
     min-width: 0;
-    color: #111827;
-    font-weight: 400;
     font-size: 16px;
+    font-weight: 400;
+    color: #111827;
   }
 
   .question-head-actions {
     display: inline-flex;
-    align-items: center;
     flex: 0 0 auto;
     gap: 8px;
+    align-items: center;
     margin-left: auto;
   }
 
   .question-no {
     flex: 0 0 auto;
-    color: var(--el-color-primary);
-    font-weight: 600;
     font-size: 15px;
+    font-weight: 600;
+    color: var(--el-color-primary);
   }
 
   .answer-panel {
-    margin-top: 14px;
     padding: 10px 0 0;
+    margin-top: 14px;
     border-top: 0;
   }
 
   .answer-label {
     margin-bottom: 6px;
-    color: #374151;
     font-size: 15px;
     font-weight: 600;
+    color: #374151;
   }
 
   /* 保留表格分隔线，去掉答案抽取区域的多层外框。 */
   .answer-panel :deep(.el-table) {
     --el-table-border-color: #eef2f7;
+
     border: 0;
     border-radius: 0;
   }
@@ -7088,10 +6341,10 @@
   }
 
   .answer-panel :deep(.el-table__header-wrapper th.el-table__cell) {
-    background: #f8fafc;
-    color: #111827;
     font-size: 14px;
     font-weight: 700;
+    color: #111827;
+    background: #f8fafc;
   }
 
   .answer-panel :deep(.el-table__body-wrapper td.el-table__cell),
@@ -7118,35 +6371,35 @@
     flex-wrap: wrap;
     gap: 6px 18px;
     margin-top: 8px;
-    color: #606266;
     font-size: 14px;
     line-height: 1.5;
+    color: #606266;
   }
 
   .sub-score-summary span:first-child {
-    color: #dc2626;
     font-weight: 600;
+    color: #dc2626;
   }
 
   .topic-score-summary {
     display: flex;
-    align-items: center;
-    justify-content: flex-end;
     flex-wrap: wrap;
     gap: 10px;
-    margin-top: 12px;
+    align-items: center;
+    justify-content: flex-end;
     padding-top: 10px;
-    border-top: 1px solid #ebeef5;
-    color: #b91c1c;
+    margin-top: 12px;
     font-size: 14px;
+    color: #b91c1c;
     text-align: right;
+    border-top: 1px solid #ebeef5;
   }
 
   .trial-attempt-bar {
     display: flex;
-    align-items: center;
     flex-wrap: wrap;
     gap: 8px;
+    align-items: center;
     margin-bottom: 12px;
   }
 
@@ -7193,16 +6446,16 @@
 
   .trial-snapshot-bar {
     display: flex;
-    align-items: center;
     flex-wrap: wrap;
     gap: 12px;
-    margin-bottom: 12px;
+    align-items: center;
     padding: 8px 12px;
-    border: 1px solid #e2e8f0;
-    border-radius: 6px;
-    background: #f8fafc;
+    margin-bottom: 12px;
     font-size: 13px;
     color: #475569;
+    background: #f8fafc;
+    border: 1px solid #e2e8f0;
+    border-radius: 6px;
   }
 
   .trial-snapshot-bar strong {
@@ -7212,8 +6465,8 @@
   .rich-image-content {
     display: flex;
     flex-direction: column;
-    align-items: flex-start;
     gap: 8px;
+    align-items: flex-start;
   }
 
   .rich-image-content .answer-text,
@@ -7236,15 +6489,15 @@
   .thumb {
     width: 120px;
     height: 80px;
+    cursor: pointer;
+    object-fit: cover;
     border: 1px solid #e2e8f0;
     border-radius: 6px;
-    object-fit: cover;
-    cursor: pointer;
   }
 
   .image-missing {
-    color: #909399;
     font-size: 12px;
+    color: #909399;
   }
 
   .sub-question {
@@ -7254,8 +6507,8 @@
 
   .sub-question-actions {
     display: flex;
-    justify-content: flex-end;
     gap: 8px;
+    justify-content: flex-end;
     margin-top: 10px;
   }
 
@@ -7264,14 +6517,14 @@
   }
 
   .batch-check :deep(.el-checkbox__label) {
-    color: #374151;
     font-size: 13px;
+    color: #374151;
   }
 
   .paper-actions {
     display: flex;
-    justify-content: flex-end;
     gap: 8px;
+    justify-content: flex-end;
     margin-top: 14px;
   }
 
@@ -7282,32 +6535,32 @@
 
   .standard-meta {
     display: flex;
-    justify-content: space-between;
-    align-items: center;
     gap: 12px;
+    align-items: center;
+    justify-content: space-between;
     margin-bottom: 12px;
-    color: #606266;
     font-size: 13px;
+    color: #606266;
   }
 
   .standard-meta-main {
     display: flex;
-    align-items: center;
-    gap: 12px;
-    min-width: 0;
     flex-wrap: wrap;
+    gap: 12px;
+    align-items: center;
+    min-width: 0;
   }
 
   .standard-version-nav {
     display: flex;
-    align-items: center;
     gap: 8px;
+    align-items: center;
     min-width: 0;
   }
 
   .version-count {
-    color: #909399;
     font-size: 12px;
+    color: #909399;
   }
 
   .standard-actions {
@@ -7318,8 +6571,8 @@
 
   .standard-list {
     max-height: 58vh;
-    overflow-y: auto;
     padding-right: 4px;
+    overflow-y: auto;
   }
 
   .standard-major-service-list {
@@ -7330,13 +6583,13 @@
 
   .standard-major-service-row {
     display: flex;
+    gap: 14px;
     align-items: center;
     justify-content: space-between;
-    gap: 14px;
     padding: 12px;
+    background: #f8fbff;
     border: 1px solid #dbeafe;
     border-radius: 8px;
-    background: #f8fbff;
   }
 
   .standard-major-service-main {
@@ -7347,8 +6600,8 @@
   }
 
   .standard-major-service-main span {
-    color: #64748b;
     font-size: 13px;
+    color: #64748b;
   }
 
   .standard-major-service-select {
@@ -7357,18 +6610,18 @@
   }
 
   .standard-item {
-    margin-bottom: 12px;
     padding: 12px;
+    margin-bottom: 12px;
+    background: #fff;
     border: 1px solid #ebeef5;
     border-radius: 8px;
-    background: #ffffff;
   }
 
   .standard-item-header {
     display: flex;
+    gap: 12px;
     align-items: flex-start;
     justify-content: space-between;
-    gap: 12px;
     margin-bottom: 10px;
   }
 
@@ -7380,10 +6633,10 @@
   }
 
   .standard-question-text {
-    color: #606266;
+    overflow: hidden;
     font-size: 13px;
     line-height: 1.4;
-    overflow: hidden;
+    color: #606266;
     text-overflow: ellipsis;
     white-space: nowrap;
   }
@@ -7391,8 +6644,8 @@
   .standard-version-tags {
     display: flex;
     flex-wrap: wrap;
-    justify-content: flex-end;
     gap: 6px;
+    justify-content: flex-end;
     min-width: 220px;
   }
 
@@ -7424,8 +6677,8 @@
     align-items: center;
     justify-content: space-between;
     margin: 6px 0 12px;
-    color: #606266;
     font-size: 13px;
+    color: #606266;
   }
 
   .template-table {
@@ -7457,8 +6710,8 @@
 
   .template-standard-option-meta {
     display: flex;
-    align-items: center;
     gap: 8px;
+    align-items: center;
   }
 
   .template-standard-version,
@@ -7467,38 +6720,39 @@
     align-items: center;
     height: 22px;
     padding: 0 8px;
-    border-radius: 4px;
     font-size: 12px;
     font-weight: 600;
+    border-radius: 4px;
   }
 
   .template-standard-version {
-    background: #ecf5ff;
     color: #1d4ed8;
+    background: #ecf5ff;
   }
 
   .template-standard-type {
-    background: #f4f4f5;
     color: #374151;
+    background: #f4f4f5;
   }
 
   .template-standard-criteria {
-    color: #303133;
     font-size: 13px;
     line-height: 1.45;
-    white-space: normal;
+    color: #303133;
     word-break: break-word;
+    white-space: normal;
   }
+
   .template-history {
-    margin-top: 14px;
     padding-top: 12px;
+    margin-top: 14px;
     border-top: 1px solid #ebeef5;
   }
 
   .template-history-title {
     margin-bottom: 8px;
-    color: #303133;
     font-weight: 600;
+    color: #303133;
   }
 
   .template-history-item {
@@ -7506,13 +6760,13 @@
     grid-template-columns: minmax(0, 1fr) 150px 70px;
     gap: 8px;
     padding: 7px 0;
-    color: #606266;
     font-size: 13px;
+    color: #606266;
   }
 
   .template-history-item strong {
-    color: #111827;
     overflow: hidden;
+    color: #111827;
     text-overflow: ellipsis;
     white-space: nowrap;
   }
@@ -7520,9 +6774,11 @@
   .grading-template-dialog :deep(.el-dialog__body) {
     padding-top: 12px;
   }
+
   .grading-standard-dialog :deep(.el-dialog__body) {
     padding-top: 12px;
   }
+
   .lightbox {
     position: fixed;
     inset: 0;
@@ -7530,14 +6786,14 @@
     display: flex;
     align-items: center;
     justify-content: center;
-    background: rgba(0, 0, 0, 0.85);
+    background: rgb(0 0 0 / 85%);
   }
 
   .lightbox-image {
     max-width: 92vw;
     max-height: 92vh;
     border-radius: 10px;
-    box-shadow: 0 10px 30px rgba(0, 0, 0, 0.35);
+    box-shadow: 0 10px 30px rgb(0 0 0 / 35%);
   }
 
   .lightbox-close {
@@ -7545,46 +6801,46 @@
     top: 16px;
     right: 16px;
     padding: 6px 10px;
+    color: #fff;
+    cursor: pointer;
+    background: #ef4444;
     border: none;
     border-radius: 6px;
-    background: #ef4444;
-    color: #ffffff;
-    cursor: pointer;
   }
 
   .formal-subtitle,
   .formal-section-desc {
     margin-top: 4px;
-    color: #64748b;
     font-size: 13px;
+    color: #64748b;
   }
 
   .evidence-card,
   .analysis-card {
     padding: 10px 12px;
+    background: #fff;
     border: 1px solid #e5e7eb;
     border-radius: 8px;
-    background: #ffffff;
   }
 
   .formal-results-panel,
   .trial-results-panel {
     min-height: 100%;
-    margin-bottom: 0;
     padding: 18px;
+    margin-bottom: 0;
+    background: #fff;
     border: 1px solid #e5e7eb;
     border-radius: 8px;
-    background: #ffffff;
-    box-shadow: 0 8px 24px rgba(15, 23, 42, 0.06);
+    box-shadow: 0 8px 24px rgb(15 23 42 / 6%);
   }
 
   :deep(.trial-result-drawer .el-drawer__header),
   :deep(.formal-result-drawer .el-drawer__header) {
-    margin-bottom: 0;
     padding: 16px 22px;
-    border-bottom: 1px solid #e5e7eb;
-    color: #111827;
+    margin-bottom: 0;
     font-weight: 700;
+    color: #111827;
+    border-bottom: 1px solid #e5e7eb;
   }
 
   :deep(.trial-result-drawer .el-drawer__body),
@@ -7601,9 +6857,9 @@
     position: sticky;
     top: 0;
     z-index: 2;
-    margin: 0 0 16px;
     padding: 12px 0 10px;
-    background: #ffffff;
+    margin: 0 0 16px;
+    background: #fff;
   }
 
   .result-tab-content {
@@ -7616,16 +6872,16 @@
 
   :deep(.trial-result-drawer .el-table),
   :deep(.formal-result-drawer .el-table) {
+    overflow: hidden;
     border: 1px solid #e5e7eb;
     border-radius: 8px;
-    overflow: hidden;
   }
 
   :deep(.trial-result-drawer .el-table th.el-table__cell),
   :deep(.formal-result-drawer .el-table th.el-table__cell) {
-    background: #f8fafc;
-    color: #334155;
     font-weight: 700;
+    color: #334155;
+    background: #f8fafc;
   }
 
   :deep(.trial-result-drawer .el-table td.el-table__cell),
@@ -7641,21 +6897,21 @@
   .formal-section-head,
   .trial-section-head {
     display: flex;
+    gap: 12px;
     align-items: center;
     justify-content: space-between;
-    gap: 12px;
-    margin: -2px 0 14px;
     padding: 14px 16px;
+    margin: -2px 0 14px;
+    background: linear-gradient(180deg, #f8fbff 0%, #fff 100%);
     border: 1px solid #e0e7ff;
     border-radius: 8px;
-    background: linear-gradient(180deg, #f8fbff 0%, #ffffff 100%);
   }
 
   .formal-section-title,
   .trial-section-title {
-    color: #111827;
     font-size: 17px;
     font-weight: 700;
+    color: #111827;
   }
 
   .trial-section-desc,
@@ -7677,15 +6933,15 @@
   }
 
   .score-matrix-cell strong {
-    color: #111827;
     font-size: 13px;
     font-weight: 700;
+    color: #111827;
   }
 
   .score-matrix-cell span {
     overflow: hidden;
-    color: #64748b;
     font-size: 11px;
+    color: #64748b;
     text-overflow: ellipsis;
     white-space: nowrap;
   }
@@ -7704,14 +6960,14 @@
 
   .student-compare-toolbar {
     display: flex;
+    gap: 12px;
     align-items: center;
     justify-content: space-between;
-    gap: 12px;
-    margin-bottom: 14px;
     padding: 12px;
+    margin-bottom: 14px;
+    background: #f8fafc;
     border: 1px solid #e5e7eb;
     border-radius: 8px;
-    background: #f8fafc;
   }
 
   .student-compare-search {
@@ -7721,63 +6977,63 @@
   .student-compare-pager {
     display: flex;
     flex-wrap: wrap;
+    gap: 8px;
     align-items: center;
     justify-content: flex-end;
-    gap: 8px;
-    color: #64748b;
     font-size: 13px;
+    color: #64748b;
   }
 
   .student-compare-pager :deep(.el-button) {
+    background: #fff;
     border-color: #dbe3ef;
-    background: #ffffff;
   }
 
   .student-compare-page {
     min-width: 58px;
     padding: 3px 8px;
-    border-radius: 999px;
-    background: #eef2ff;
+    font-weight: 600;
     color: #111827;
     text-align: center;
-    font-weight: 600;
+    background: #eef2ff;
+    border-radius: 999px;
   }
 
   .student-compare-card {
     padding: 14px;
+    background: #fff;
     border: 1px solid #e5e7eb;
     border-radius: 8px;
-    background: #ffffff;
-    box-shadow: 0 4px 14px rgba(15, 23, 42, 0.04);
+    box-shadow: 0 4px 14px rgb(15 23 42 / 4%);
   }
 
   .student-compare-head {
     display: flex;
+    gap: 12px;
     align-items: flex-start;
     justify-content: space-between;
-    gap: 12px;
-    margin-bottom: 12px;
     padding-bottom: 12px;
+    margin-bottom: 12px;
     border-bottom: 1px solid #eef2f7;
   }
 
   .student-compare-title {
-    color: #111827;
     font-size: 16px;
     font-weight: 700;
+    color: #111827;
   }
 
   .student-compare-meta {
     margin-top: 4px;
-    color: #64748b;
     font-size: 12px;
+    color: #64748b;
   }
 
   .student-compare-badges {
     display: flex;
     flex-wrap: wrap;
-    justify-content: flex-end;
     gap: 6px;
+    justify-content: flex-end;
   }
 
   .student-question-grid {
@@ -7789,27 +7045,27 @@
   .student-question-card {
     min-height: 156px;
     padding: 12px;
+    background: #fbfdff;
     border: 1px solid #dbe3ef;
     border-radius: 8px;
-    background: #fbfdff;
   }
 
   .student-question-card.is-empty {
-    border-color: #e5e7eb;
-    background: #f8fafc;
     color: #94a3b8;
+    background: #f8fafc;
+    border-color: #e5e7eb;
   }
 
   .student-question-top {
     display: flex;
+    gap: 8px;
     align-items: center;
     justify-content: space-between;
-    gap: 8px;
   }
 
   .student-question-top strong {
-    color: #111827;
     font-size: 15px;
+    color: #111827;
   }
 
   .student-question-name {
@@ -7817,17 +7073,17 @@
     min-height: 38px;
     margin-top: 8px;
     overflow: hidden;
-    color: #374151;
     font-size: 13px;
     line-height: 1.45;
+    color: #374151;
     -webkit-box-orient: vertical;
     -webkit-line-clamp: 2;
   }
 
   .student-question-meta {
     margin-top: 8px;
-    color: #64748b;
     font-size: 12px;
+    color: #64748b;
   }
 
   .student-question-metrics {
@@ -7840,9 +7096,9 @@
   .student-question-metrics span {
     min-width: 0;
     padding: 7px 8px;
+    background: #fff;
     border: 1px solid #e5e7eb;
     border-radius: 8px;
-    background: #ffffff;
   }
 
   .student-question-metrics small,
@@ -7854,14 +7110,14 @@
   }
 
   .student-question-metrics small {
-    color: #64748b;
     font-size: 11px;
+    color: #64748b;
   }
 
   .student-question-metrics b {
     margin-top: 2px;
-    color: #111827;
     font-size: 13px;
+    color: #111827;
   }
 
   .peer-diff-positive {
@@ -7885,9 +7141,9 @@
   .student-comment-button {
     min-width: 54px;
     padding: 4px 10px;
-    border-radius: 6px;
-    background: #eef6ff;
     font-weight: 600;
+    background: #eef6ff;
+    border-radius: 6px;
   }
 
   .student-comment-dialog :deep(.el-dialog__body) {
@@ -7896,16 +7152,16 @@
 
   .student-comment-dialog-body {
     max-height: 48vh;
-    overflow: auto;
     padding: 14px;
-    border: 1px solid #e5e7eb;
-    border-radius: 8px;
-    background: #f8fafc;
-    color: #1f2937;
+    overflow: auto;
     font-size: 14px;
     line-height: 1.8;
-    white-space: pre-wrap;
+    color: #1f2937;
     word-break: break-word;
+    white-space: pre-wrap;
+    background: #f8fafc;
+    border: 1px solid #e5e7eb;
+    border-radius: 8px;
   }
 
   .student-result-item {
@@ -7913,20 +7169,20 @@
     flex-direction: column;
     gap: 8px;
     padding: 12px 14px;
-    border: 1px solid #e5e7eb;
-    border-radius: 8px;
-    background: #ffffff;
-    color: #374151;
     font-size: 13px;
     line-height: 1.6;
-    box-shadow: 0 3px 10px rgba(15, 23, 42, 0.03);
+    color: #374151;
+    background: #fff;
+    border: 1px solid #e5e7eb;
+    border-radius: 8px;
+    box-shadow: 0 3px 10px rgb(15 23 42 / 3%);
   }
 
   .student-result-item.is-compact {
     display: grid;
     grid-template-columns: minmax(220px, 1fr) auto auto;
-    align-items: center;
     gap: 10px;
+    align-items: center;
     padding: 10px 12px;
   }
 
@@ -7936,67 +7192,69 @@
 
   .result-item-head {
     display: flex;
+    gap: 12px;
     align-items: center;
     justify-content: space-between;
-    gap: 12px;
   }
 
   .result-item-tags {
     display: flex;
     flex-wrap: wrap;
-    align-items: center;
     gap: 6px;
+    align-items: center;
     min-width: 0;
   }
 
   .result-score {
     flex: 0 0 auto;
     padding: 3px 9px;
-    border-radius: 999px;
-    background: #ecfdf5;
-    color: #047857;
     font-size: 13px;
     font-weight: 700;
+    color: #047857;
+    background: #ecfdf5;
+    border-radius: 999px;
   }
 
   .standard-version-tag {
     padding: 2px 7px;
-    border-radius: 999px;
-    background: #f8fafc;
-    color: #475569;
     font-size: 12px;
     font-weight: 700;
+    color: #475569;
+    background: #f8fafc;
+    border-radius: 999px;
   }
+
   .result-item-meta {
-    color: #64748b;
     font-size: 12px;
+    color: #64748b;
   }
 
   .result-comment {
     padding-top: 10px;
-    border-top: 1px dashed #dbe3ef;
     color: #1f2937;
-    white-space: pre-wrap;
     word-break: break-word;
+    white-space: pre-wrap;
+    border-top: 1px dashed #dbe3ef;
   }
 
   .trial-attempt-item {
-    border-color: #dbeafe;
     background: #fbfdff;
+    border-color: #dbeafe;
   }
 
   .formal-result-item {
-    background: #ffffff;
+    background: #fff;
   }
 
   .attempt-tag {
     padding: 2px 7px;
-    border-radius: 999px;
-    background: #f1f5f9;
-    color: #4b5563;
     font-size: 12px;
     font-weight: 600;
+    color: #4b5563;
+    background: #f1f5f9;
+    border-radius: 999px;
   }
+
   .analysis-grid {
     display: grid;
     grid-template-columns: repeat(2, minmax(0, 1fr));
@@ -8017,45 +7275,45 @@
 
   .summary-stat-card {
     padding: 12px 14px;
+    background: #fff;
     border: 1px solid #dbe3ef;
     border-radius: 8px;
-    background: #ffffff;
   }
 
   .summary-stat-label {
     display: block;
-    color: #64748b;
     font-size: 12px;
+    color: #64748b;
   }
 
   .summary-stat-value {
     display: block;
     margin-top: 4px;
-    color: #111827;
     font-size: 22px;
     font-weight: 700;
+    color: #111827;
   }
 
   .summary-section {
     padding: 14px;
+    background: #fff;
     border: 1px solid #e5e7eb;
     border-radius: 8px;
-    background: #ffffff;
   }
 
   .summary-section-head {
     display: flex;
+    gap: 12px;
     align-items: flex-start;
     justify-content: space-between;
-    gap: 12px;
     margin-bottom: 12px;
   }
 
   .summary-section-actions {
     display: flex;
-    align-items: center;
-    gap: 8px;
     flex-shrink: 0;
+    gap: 8px;
+    align-items: center;
   }
 
   .student-result-pagination {
@@ -8065,16 +7323,16 @@
   }
 
   .summary-section-title {
-    color: #111827;
     font-size: 15px;
     font-weight: 700;
+    color: #111827;
   }
 
   .summary-section-desc {
     margin-top: 4px;
-    color: #64748b;
     font-size: 12px;
     line-height: 1.6;
+    color: #64748b;
   }
 
   .summary-paper-list {
@@ -8085,17 +7343,17 @@
   .summary-paper-row {
     display: grid;
     grid-template-columns: minmax(160px, 1fr) auto auto;
-    align-items: center;
     gap: 22px;
+    align-items: center;
     width: 100%;
     min-height: 54px;
     padding: 12px 2px;
+    color: inherit;
+    text-align: left;
+    cursor: pointer;
+    background: transparent;
     border: 0;
     border-bottom: 1px solid #eef2f7;
-    background: transparent;
-    color: inherit;
-    cursor: pointer;
-    text-align: left;
     transition:
       background-color 0.16s ease,
       color 0.16s ease;
@@ -8111,9 +7369,9 @@
 
   .summary-paper-id {
     overflow: hidden;
-    color: #111827;
     font-size: 14px;
     font-weight: 700;
+    color: #111827;
     text-overflow: ellipsis;
     white-space: nowrap;
   }
@@ -8121,15 +7379,15 @@
   .summary-paper-inline-meta,
   .summary-paper-badges {
     display: flex;
-    align-items: center;
     gap: 10px;
-    color: #64748b;
+    align-items: center;
     font-size: 12px;
+    color: #64748b;
   }
 
   .summary-paper-inline-meta strong {
-    color: #111827;
     font-size: 13px;
+    color: #111827;
   }
 
   .summary-paper-badges {
@@ -8137,13 +7395,13 @@
   }
 
   .summary-paper-arrow {
-    color: #94a3b8;
     font-size: 16px;
+    color: #94a3b8;
   }
 
   :deep(.paper-summary-detail-drawer .el-drawer__header) {
-    margin-bottom: 0;
     padding: 18px 22px;
+    margin-bottom: 0;
     border-bottom: 1px solid #e5e7eb;
   }
 
@@ -8161,9 +7419,9 @@
 
   .paper-summary-detail-head,
   .paper-summary-detail-item {
+    background: #fff;
     border: 1px solid #e5e7eb;
     border-radius: 8px;
-    background: #ffffff;
   }
 
   .paper-summary-detail-head {
@@ -8171,19 +7429,19 @@
   }
 
   .paper-summary-detail-title {
-    color: #111827;
     font-size: 20px;
     font-weight: 700;
+    color: #111827;
   }
 
   .paper-summary-detail-meta {
     display: flex;
     flex-wrap: wrap;
-    align-items: center;
     gap: 10px;
+    align-items: center;
     margin-top: 8px;
-    color: #64748b;
     font-size: 13px;
+    color: #64748b;
   }
 
   .paper-summary-detail-list {
@@ -8198,24 +7456,24 @@
 
   .paper-summary-detail-item-head {
     display: flex;
+    gap: 12px;
     align-items: flex-start;
     justify-content: space-between;
-    gap: 12px;
     padding-bottom: 12px;
     border-bottom: 1px dashed #dbe3ef;
   }
 
   .paper-summary-detail-question {
     display: flex;
-    align-items: flex-start;
     gap: 8px;
+    align-items: flex-start;
     min-width: 0;
   }
 
   .paper-summary-detail-question strong {
-    color: #111827;
     font-size: 14px;
     line-height: 1.5;
+    color: #111827;
     word-break: break-word;
   }
 
@@ -8249,37 +7507,37 @@
   .paper-summary-detail-block {
     min-width: 0;
     padding: 10px;
+    background: #f8fafc;
     border: 1px solid #e5e7eb;
     border-radius: 8px;
-    background: #f8fafc;
   }
 
   .paper-summary-detail-block span {
     display: block;
-    color: #64748b;
     font-size: 12px;
+    color: #64748b;
   }
 
   .paper-summary-detail-block p {
     margin: 4px 0 0;
-    color: #111827;
     font-size: 13px;
     line-height: 1.6;
-    white-space: pre-wrap;
+    color: #111827;
     word-break: break-word;
+    white-space: pre-wrap;
   }
 
   .analysis-card {
     padding: 14px;
+    background: #fff;
     border-color: #e5e7eb;
-    background: #ffffff;
-    box-shadow: 0 4px 14px rgba(15, 23, 42, 0.04);
+    box-shadow: 0 4px 14px rgb(15 23 42 / 4%);
   }
 
   .analysis-card-head {
     display: flex;
-    align-items: center;
     gap: 8px;
+    align-items: center;
     margin-bottom: 8px;
   }
 
@@ -8292,24 +7550,24 @@
 
   .analysis-card-title {
     display: flex;
-    align-items: flex-start;
     gap: 8px;
+    align-items: flex-start;
     min-width: 0;
   }
 
   .analysis-card-title strong {
-    color: #111827;
     line-height: 1.5;
+    color: #111827;
   }
 
   .analysis-average {
     flex: 0 0 auto;
     padding: 3px 9px;
-    border-radius: 999px;
-    background: #ecfdf5;
-    color: #047857;
     font-size: 12px;
     font-weight: 700;
+    color: #047857;
+    background: #ecfdf5;
+    border-radius: 999px;
   }
 
   .analysis-metrics {
@@ -8321,88 +7579,91 @@
 
   .analysis-metric {
     padding: 10px;
+    background: #f8fafc;
     border: 1px solid #e5e7eb;
     border-radius: 8px;
-    background: #f8fafc;
   }
 
   .analysis-metric span,
   .analysis-footnote {
     display: block;
-    color: #64748b;
     font-size: 12px;
+    color: #64748b;
   }
 
   .analysis-metric b {
     display: block;
     margin-top: 4px;
-    color: #111827;
     font-size: 16px;
+    color: #111827;
   }
 
-  @media (max-width: 1280px) {
+  @media (width <= 1280px) {
     .summary-overview-grid {
       grid-template-columns: repeat(3, minmax(0, 1fr));
     }
   }
 
-  @media (max-width: 960px) {
+  @media (width <= 960px) {
     .summary-overview-grid,
     .paper-summary-detail-grid {
       grid-template-columns: repeat(2, minmax(0, 1fr));
     }
   }
 
-  @media (max-width: 640px) {
+  @media (width <= 640px) {
     .summary-overview-grid,
     .paper-summary-detail-grid {
       grid-template-columns: 1fr;
     }
+
     .summary-paper-row {
       grid-template-columns: 1fr;
       gap: 8px;
       padding: 12px 0;
     }
+
     .summary-paper-badges {
       justify-content: flex-start;
     }
+
     .paper-summary-detail-item-head {
       flex-direction: column;
     }
   }
 
   .analysis-footnote {
-    margin-top: 10px;
     padding-top: 10px;
+    margin-top: 10px;
     border-top: 1px dashed #e5e7eb;
   }
 
   .exception-panel {
-    margin-top: 0;
     padding: 14px;
+    margin-top: 0;
+    background: #fffbeb;
     border: 1px solid #fde68a;
     border-radius: 8px;
-    background: #fffbeb;
   }
 
   .exception-head {
     display: flex;
+    gap: 12px;
     align-items: center;
     justify-content: space-between;
-    gap: 12px;
     margin-bottom: 10px;
   }
 
   .exception-title {
-    color: #92400e;
     font-weight: 700;
+    color: #92400e;
   }
 
   .exception-desc,
   .exception-item-meta {
-    color: #64748b;
     font-size: 12px;
     line-height: 1.6;
+    color: #64748b;
   }
 
   .exception-list {
@@ -8413,17 +7674,17 @@
 
   .exception-item {
     padding: 12px 14px;
+    background: #fff;
     border: 1px solid #fde68a;
     border-radius: 8px;
-    background: #ffffff;
   }
 
   .exception-item-main,
   .exception-item-meta {
     display: flex;
     flex-wrap: wrap;
-    justify-content: space-between;
     gap: 8px;
+    justify-content: space-between;
   }
 
   .exception-item-main strong {
@@ -8439,30 +7700,30 @@
     grid-template-columns: repeat(3, minmax(0, 1fr));
     gap: 8px;
     padding: 10px;
-    border-radius: 8px;
-    background: #f8fafc;
-    color: #374151;
     font-size: 13px;
+    color: #374151;
+    background: #f8fafc;
+    border-radius: 8px;
   }
 
-  @media (max-width: 760px) {
+  @media (width <= 760px) {
     .viewer-toolbar,
     .student-header {
-      align-items: stretch;
       flex-direction: column;
+      align-items: stretch;
     }
 
     .batch-toolbar {
-      align-items: stretch;
       flex-direction: column;
+      align-items: stretch;
       margin-left: 0;
     }
 
     .paper-toolbar {
-      align-items: stretch;
       flex-direction: column;
-      margin-left: 0;
+      align-items: stretch;
       order: 2;
+      margin-left: 0;
     }
 
     .toolbar-paper-actions,
@@ -8488,8 +7749,8 @@
     .student-compare-head,
     .formal-section-head,
     .trial-section-head {
-      align-items: stretch;
       flex-direction: column;
+      align-items: stretch;
     }
 
     .student-compare-search {
@@ -8519,13 +7780,13 @@
 
   .grading-embed-frame {
     position: fixed;
-    left: -10000px;
     top: 0;
+    left: -10000px;
     width: 1px;
     height: 1px;
+    pointer-events: none;
     border: 0;
     opacity: 0;
-    pointer-events: none;
   }
 
   .grading-embed-overlay {
@@ -8535,18 +7796,18 @@
     display: flex;
     align-items: center;
     justify-content: center;
-    background: rgba(255, 255, 255, 0.92);
+    background: rgb(255 255 255 / 92%);
   }
 
   .grading-embed-card {
     display: flex;
     flex-direction: column;
-    align-items: center;
     gap: 14px;
+    align-items: center;
     padding: 28px 42px;
-    border-radius: 14px;
     background: #fff;
-    box-shadow: 0 12px 32px rgba(15, 23, 42, 0.12);
+    border-radius: 14px;
+    box-shadow: 0 12px 32px rgb(15 23 42 / 12%);
   }
 
   .grading-embed-spinner {

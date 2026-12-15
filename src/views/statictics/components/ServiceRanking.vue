@@ -16,8 +16,14 @@
       </div>
 
       <div class="table-container">
-        <el-table :data="serviceRankings" stripe style="width: 100%" v-loading="loading" class="ranking-table"
-          :header-cell-style="{ background: '#f8fafc', color: '#4a5568', fontWeight: '600' }">
+        <el-table
+          :data="serviceRankings"
+          stripe
+          style="width: 100%"
+          v-loading="loading"
+          class="ranking-table"
+          :header-cell-style="{ background: '#f8fafc', color: '#4a5568', fontWeight: '600' }"
+        >
           <el-table-column label="排名" width="60" align="center">
             <template #default="scope">
               <div class="ranking-badge" :class="getRankingClass(scope.$index)">
@@ -49,8 +55,12 @@
           <el-table-column label="成功率" width="100" align="center">
             <template #default="scope">
               <div class="success-rate">
-                <el-progress :percentage="calculateServiceSuccessRate(scope.row)"
-                  :status="getServiceSuccessRateStatus(scope.row)" :stroke-width="6" :show-text="false" />
+                <el-progress
+                  :percentage="calculateServiceSuccessRate(scope.row)"
+                  :status="getServiceSuccessRateStatus(scope.row)"
+                  :stroke-width="6"
+                  :show-text="false"
+                />
                 <span class="rate-text">{{ calculateServiceSuccessRate(scope.row) }}%</span>
               </div>
             </template>
@@ -60,9 +70,17 @@
 
       <div class="pagination-section">
         <el-config-provider :locale="zhCn">
-          <el-pagination size="small" :current-page="currentPage" :page-size="pageSize"
-            :page-sizes="[5, 10, 15, 20]" :background="true" layout="total, sizes, prev, pager, next, jumper"
-            :total="totalItems" @size-change="handleSizeChange" @current-change="handlePageChange" />
+          <el-pagination
+            size="small"
+            :current-page="currentPage"
+            :page-size="pageSize"
+            :page-sizes="[5, 10, 15, 20]"
+            :background="true"
+            layout="total, sizes, prev, pager, next, jumper"
+            :total="totalItems"
+            @size-change="handleSizeChange"
+            @current-change="handlePageChange"
+          />
         </el-config-provider>
       </div>
     </div>
@@ -70,183 +88,183 @@
 </template>
 
 <script setup>
-import { Monitor, Refresh } from '@element-plus/icons-vue'
-import zhCn from 'element-plus/es/locale/lang/zh-cn'
-import { getRankingClass } from '@/utils/table'
+  import { Monitor, Refresh } from '@element-plus/icons-vue'
+  import zhCn from 'element-plus/es/locale/lang/zh-cn'
+  import { getRankingClass } from '@/utils/table'
 
-// 定义Props
-defineProps({
-  serviceRankings: {
-    type: Array,
-    default: () => []
-  },
-  loading: {
-    type: Boolean,
-    default: false
-  },
-  currentPage: {
-    type: Number,
-    default: 1
-  },
-  pageSize: {
-    type: Number,
-    default: 5
-  },
-  totalItems: {
-    type: Number,
-    default: 0
+  // 定义Props
+  defineProps({
+    serviceRankings: {
+      type: Array,
+      default: () => []
+    },
+    loading: {
+      type: Boolean,
+      default: false
+    },
+    currentPage: {
+      type: Number,
+      default: 1
+    },
+    pageSize: {
+      type: Number,
+      default: 5
+    },
+    totalItems: {
+      type: Number,
+      default: 0
+    }
+  })
+
+  // 定义事件
+  const emit = defineEmits(['refresh', 'size-change', 'page-change'])
+
+  // 计算服务调用成功率
+  const calculateServiceSuccessRate = (service) => {
+    if (service.call_count === 0) return 0
+    return Math.round((service.success_count / service.call_count) * 100)
   }
-})
 
-// 定义事件
-const emit = defineEmits(['refresh', 'size-change', 'page-change'])
+  // 获取服务成功率状态
+  const getServiceSuccessRateStatus = (service) => {
+    const rate = calculateServiceSuccessRate(service)
+    if (rate >= 90) return 'success'
+    if (rate >= 70) return 'warning'
+    return 'exception'
+  }
 
-// 计算服务调用成功率
-const calculateServiceSuccessRate = (service) => {
-  if (service.call_count === 0) return 0
-  return Math.round((service.success_count / service.call_count) * 100)
-}
+  // 分页处理
+  const handleSizeChange = (size) => {
+    emit('size-change', size)
+  }
 
-// 获取服务成功率状态
-const getServiceSuccessRateStatus = (service) => {
-  const rate = calculateServiceSuccessRate(service)
-  if (rate >= 90) return 'success'
-  if (rate >= 70) return 'warning'
-  return 'exception'
-}
-
-// 分页处理
-const handleSizeChange = (size) => {
-  emit('size-change', size)
-}
-
-const handlePageChange = (page) => {
-  emit('page-change', page)
-}
+  const handlePageChange = (page) => {
+    emit('page-change', page)
+  }
 </script>
 
 <style scoped>
-.service-ranking {
-  height: 100%;
-}
-
-.ranking-card {
-  background: rgba(255, 255, 255, 0.95);
-  backdrop-filter: blur(10px);
-  border-radius: 20px;
-  overflow: hidden;
-  box-shadow: 0 8px 32px rgba(0, 0, 0, 0.08);
-  border: 1px solid rgba(255, 255, 255, 0.2);
-  transition: all 0.3s ease;
-  height: 100%;
-  display: flex;
-  flex-direction: column;
-}
-
-.ranking-card:hover {
-  transform: translateY(-4px);
-  box-shadow: 0 12px 40px rgba(0, 0, 0, 0.12);
-}
-
-.card-header {
-  display: flex;
-  justify-content: space-between;
-  align-items: center;
-  padding: 24px 24px 16px;
-  border-bottom: 1px solid rgba(21, 101, 192, 0.1);
-  background: linear-gradient(135deg, rgba(33, 150, 243, 0.05) 0%, rgba(25, 118, 210, 0.05) 100%);
-}
-
-.header-title {
-  font-size: 18px;
-  font-weight: 700;
-  color: #1565c0;
-  display: flex;
-  align-items: center;
-  gap: 8px;
-}
-
-.header-icon {
-  font-size: 20px;
-  color: #2196f3;
-}
-
-.refresh-button {
-  border-radius: 8px;
-  transition: all 0.2s ease;
-  background: linear-gradient(135deg, #2196f3 0%, #1976d2 100%);
-  border: none;
-}
-
-.refresh-button:hover {
-  transform: scale(1.05);
-  background: linear-gradient(135deg, #1976d2 0%, #1565c0 100%);
-}
-
-.table-container {
-  max-height: 400px;
-  overflow-y: auto;
-  flex: 1;
-}
-
-.ranking-table {
-  border-radius: 0;
-}
-
-.ranking-table :deep(.el-table__row:hover) {
-  background-color: rgba(33, 150, 243, 0.05) !important;
-}
-
-.ranking-table :deep(.el-table__row--striped) {
-  background-color: rgba(248, 250, 252, 0.8);
-}
-
-.service-info {
-  display: flex;
-  align-items: center;
-}
-
-.service-name {
-  font-weight: 600;
-  color: #1565c0;
-}
-
-.module-tag {
-  border-radius: 12px;
-  font-weight: 500;
-  background: linear-gradient(135deg, #e8f5e8 0%, #c8e6c9 100%);
-  color: #2e7d32;
-  border: 1px solid rgba(46, 125, 50, 0.2);
-}
-
-.count-tag {
-  font-weight: 600;
-  border-radius: 12px;
-  background: linear-gradient(135deg, #e3f2fd 0%, #bbdefb 100%);
-  color: #1565c0;
-  border: 1px solid rgba(21, 101, 192, 0.2);
-}
-
-.success-rate {
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  gap: 4px;
-}
-
-.rate-text {
-  font-size: 12px;
-  font-weight: 600;
-  color: #1565c0;
-}
-
-/* 响应式设计 */
-@media (max-width: 768px) {
-  .card-header {
-    padding: 16px;
-    flex-direction: column;
-    gap: 12px;
-    align-items: stretch;
+  .service-ranking {
+    height: 100%;
   }
-}
-</style> 
+
+  .ranking-card {
+    display: flex;
+    flex-direction: column;
+    height: 100%;
+    overflow: hidden;
+    background: rgb(255 255 255 / 95%);
+    backdrop-filter: blur(10px);
+    border: 1px solid rgb(255 255 255 / 20%);
+    border-radius: 20px;
+    box-shadow: 0 8px 32px rgb(0 0 0 / 8%);
+    transition: all 0.3s ease;
+  }
+
+  .ranking-card:hover {
+    box-shadow: 0 12px 40px rgb(0 0 0 / 12%);
+    transform: translateY(-4px);
+  }
+
+  .card-header {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding: 24px 24px 16px;
+    background: linear-gradient(135deg, rgb(33 150 243 / 5%) 0%, rgb(25 118 210 / 5%) 100%);
+    border-bottom: 1px solid rgb(21 101 192 / 10%);
+  }
+
+  .header-title {
+    display: flex;
+    gap: 8px;
+    align-items: center;
+    font-size: 18px;
+    font-weight: 700;
+    color: #1565c0;
+  }
+
+  .header-icon {
+    font-size: 20px;
+    color: #2196f3;
+  }
+
+  .refresh-button {
+    background: linear-gradient(135deg, #2196f3 0%, #1976d2 100%);
+    border: none;
+    border-radius: 8px;
+    transition: all 0.2s ease;
+  }
+
+  .refresh-button:hover {
+    background: linear-gradient(135deg, #1976d2 0%, #1565c0 100%);
+    transform: scale(1.05);
+  }
+
+  .table-container {
+    flex: 1;
+    max-height: 400px;
+    overflow-y: auto;
+  }
+
+  .ranking-table {
+    border-radius: 0;
+  }
+
+  .ranking-table :deep(.el-table__row:hover) {
+    background-color: rgb(33 150 243 / 5%) !important;
+  }
+
+  .ranking-table :deep(.el-table__row--striped) {
+    background-color: rgb(248 250 252 / 80%);
+  }
+
+  .service-info {
+    display: flex;
+    align-items: center;
+  }
+
+  .service-name {
+    font-weight: 600;
+    color: #1565c0;
+  }
+
+  .module-tag {
+    font-weight: 500;
+    color: #2e7d32;
+    background: linear-gradient(135deg, #e8f5e8 0%, #c8e6c9 100%);
+    border: 1px solid rgb(46 125 50 / 20%);
+    border-radius: 12px;
+  }
+
+  .count-tag {
+    font-weight: 600;
+    color: #1565c0;
+    background: linear-gradient(135deg, #e3f2fd 0%, #bbdefb 100%);
+    border: 1px solid rgb(21 101 192 / 20%);
+    border-radius: 12px;
+  }
+
+  .success-rate {
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+    align-items: center;
+  }
+
+  .rate-text {
+    font-size: 12px;
+    font-weight: 600;
+    color: #1565c0;
+  }
+
+  /* 响应式设计 */
+  @media (width <= 768px) {
+    .card-header {
+      flex-direction: column;
+      gap: 12px;
+      align-items: stretch;
+      padding: 16px;
+    }
+  }
+</style>

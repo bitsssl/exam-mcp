@@ -6,17 +6,36 @@
       </el-form-item>
 
       <el-form-item label="服务描述" prop="description">
-        <el-input v-model="form.description" type="textarea" :rows="3" placeholder="请输入服务描述" clearable></el-input>
+        <el-input
+          v-model="form.description"
+          type="textarea"
+          :rows="3"
+          placeholder="请输入服务描述"
+          clearable
+        ></el-input>
       </el-form-item>
 
       <el-form-item label="版本" prop="version">
-        <el-input v-model.trim="form.version" placeholder="请输入版本号，例如：1.0.0" clearable></el-input>
+        <el-input
+          v-model.trim="form.version"
+          placeholder="请输入版本号，例如：1.0.0"
+          clearable
+        ></el-input>
       </el-form-item>
 
       <el-form-item label="分类" prop="category_id">
-        <el-select v-model="form.category_id" placeholder="请选择分类" style="width: 100%" clearable>
-          <el-option v-for="category in categories" :key="category.id" :label="category.name"
-            :value="category.id"></el-option>
+        <el-select
+          v-model="form.category_id"
+          placeholder="请选择分类"
+          style="width: 100%"
+          clearable
+        >
+          <el-option
+            v-for="category in categories"
+            :key="category.id"
+            :label="category.name"
+            :value="category.id"
+          ></el-option>
         </el-select>
       </el-form-item>
 
@@ -26,8 +45,14 @@
             <div class="edit-header">
               <span class="edit-title">编辑</span>
             </div>
-            <el-input v-model="form.markdown_docs" type="textarea" :rows="12" placeholder="请输入服务详情（支持Markdown格式）"
-              class="markdown-editor" style="font-family: monospace;"></el-input>
+            <el-input
+              v-model="form.markdown_docs"
+              type="textarea"
+              :rows="12"
+              placeholder="请输入服务详情（支持Markdown格式）"
+              class="markdown-editor"
+              style="font-family: monospace"
+            ></el-input>
           </div>
           <div class="markdown-preview-area">
             <div class="preview-header">
@@ -124,8 +149,14 @@
       </el-form-item>
 
       <el-form-item label="代码" prop="code">
-        <Codemirror v-model="form.code" :extensions="extensions" class="code-editor" :indent-with-tab="true"
-          :tab-size="4" style="height: 400px;" />
+        <Codemirror
+          v-model="form.code"
+          :extensions="extensions"
+          class="code-editor"
+          :indent-with-tab="true"
+          :tab-size="4"
+          style="height: 400px"
+        />
       </el-form-item>
 
       <el-form-item label="访问权限">
@@ -143,8 +174,12 @@
     </div>
 
     <!-- 参数编辑弹窗 -->
-    <el-dialog v-model="paramDialogVisible" :title="isEditingParam ? '编辑参数' : '添加参数'" width="600px"
-      @close="resetParamForm">
+    <el-dialog
+      v-model="paramDialogVisible"
+      :title="isEditingParam ? '编辑参数' : '添加参数'"
+      width="600px"
+      @close="resetParamForm"
+    >
       <el-form :model="currentParam" :rules="paramRules" ref="paramFormRef" label-width="100px">
         <el-form-item label="参数名" prop="key">
           <el-input v-model="currentParam.key" placeholder="请输入参数名 (英文，如：api_key)" />
@@ -168,7 +203,12 @@
         </el-form-item>
 
         <el-form-item label="描述信息">
-          <el-input v-model="currentParam.description" type="textarea" :rows="3" placeholder="请输入参数描述信息" />
+          <el-input
+            v-model="currentParam.description"
+            type="textarea"
+            :rows="3"
+            placeholder="请输入参数描述信息"
+          />
         </el-form-item>
 
         <el-form-item label="占位符">
@@ -193,204 +233,60 @@
 </template>
 
 <script setup lang="ts">
-import { ref, defineProps, defineEmits, watch, computed, nextTick } from 'vue';
-import { Plus, Delete } from '@element-plus/icons-vue';
-import VueMarkdownRender from 'vue-markdown-render';
-import Codemirror from 'vue-codemirror6';
-import { python } from '@codemirror/lang-python';
-import { oneDark } from '@codemirror/theme-one-dark';
-import { keymap } from '@codemirror/view';
-import { defaultKeymap } from '@codemirror/commands';
-import { lintGutter } from '@codemirror/lint';
-import { indentUnit } from '@codemirror/language';
-import { indentWithTab } from '@codemirror/commands';
-import { EditorView } from '@codemirror/view';
-import { basicSetup } from 'codemirror';
-import { lineNumbers, highlightActiveLineGutter } from '@codemirror/view';
-import { searchKeymap, search } from '@codemirror/search';
-import { history, historyKeymap } from '@codemirror/commands';
-import { bracketMatching, indentOnInput, foldGutter } from '@codemirror/language';
-import type { McpCategoryInfo } from '../../../types/marketplace';
+  import { ref, defineProps, defineEmits, watch, computed, nextTick } from 'vue'
+  import { Plus } from '@element-plus/icons-vue'
+  import VueMarkdownRender from 'vue-markdown-render'
+  import Codemirror from 'vue-codemirror6'
+  import { python } from '@codemirror/lang-python'
+  import { oneDark } from '@codemirror/theme-one-dark'
+  import { keymap } from '@codemirror/view'
+  import { defaultKeymap } from '@codemirror/commands'
+  import { lintGutter } from '@codemirror/lint'
+  import { indentUnit } from '@codemirror/language'
+  import { indentWithTab } from '@codemirror/commands'
+  import { EditorView } from '@codemirror/view'
+  import { basicSetup } from 'codemirror'
+  import { lineNumbers, highlightActiveLineGutter } from '@codemirror/view'
+  import { searchKeymap, search } from '@codemirror/search'
+  import { history, historyKeymap } from '@codemirror/commands'
+  import { bracketMatching, indentOnInput, foldGutter } from '@codemirror/language'
+  import type { McpCategoryInfo } from '../../../types/marketplace'
 
-const props = defineProps<{
-  modelValue: {
-    name: string;
-    description: string;
-    module_path?: string;
-    author?: string;
-    version: string;
-    tags?: string[];
-    category_id: number | null;
-    code: string;
-    is_public: boolean;
-    markdown_docs?: string;
-    config_schema?: string;
-  };
-  categories: McpCategoryInfo[];
-  isSubmitting?: boolean;
-  configSchema?: Object | string;
-}>();
-
-const emit = defineEmits<{
-  (e: 'update:modelValue', value: any): void;
-  (e: 'submit'): void;
-  (e: 'cancel'): void;
-  (e: 'format-code'): void;
-}>();
-
-const formRef = ref();
-const form = ref({ ...props.modelValue });
-
-// 参数编辑弹窗相关
-const paramDialogVisible = ref(false);
-const paramFormRef = ref();
-const isEditingParam = ref(false);
-const editingParamIndex = ref(-1);
-const currentParam = ref({
-  key: '',
-  title: '',
-  type: 'string',
-  description: '',
-  placeholder: '',
-  default: '',
-  required: false
-});
-
-// 配置参数列表
-const configParams = ref<{
-  key: string;
-  title: string;
-  type: string;
-  description: string;
-  placeholder: string;
-  default: string;
-  required: boolean;
-}[]>([]);
-
-// 表单验证规则
-const rules = {
-  name: [
-    { required: true, message: '请输入服务名称', trigger: 'blur' },
-    { min: 2, max: 50, message: '长度在 2 到 50 个字符', trigger: 'blur' }
-  ],
-  description: [
-    { required: true, message: '请输入服务描述', trigger: 'blur' }
-  ],
-  code: [
-    { required: true, message: '请输入代码', trigger: 'blur' }
-  ]
-};
-
-// 参数表单验证规则
-const paramRules = {
-  key: [
-    { required: true, message: '请输入参数名', trigger: 'blur' },
-    { pattern: /^[a-zA-Z_][a-zA-Z0-9_]*$/, message: '参数名只能包含字母、数字和下划线，且不能以数字开头', trigger: 'blur' }
-  ],
-  title: [
-    { required: true, message: '请输入显示名称', trigger: 'blur' }
-  ],
-  type: [
-    { required: true, message: '请选择参数类型', trigger: 'change' }
-  ]
-};
-
-// CodeMirror 扩展配置
-const extensions = [
-  basicSetup,
-  python(),
-  oneDark,
-  keymap.of(defaultKeymap),
-  keymap.of([indentWithTab]),
-  indentUnit.of('    '),
-  keymap.of(searchKeymap),
-  keymap.of(historyKeymap),
-  history(),
-  search(),
-  bracketMatching(),
-  indentOnInput(),
-  foldGutter(),
-  lineNumbers(),
-  highlightActiveLineGutter(),
-  lintGutter(),
-  EditorView.theme({
-    ".cm-scroller": { overflow: "auto" }
-  })
-];
-
-// 生成配置 Schema
-const generatedConfigSchema = computed(() => {
-  const schema: Record<string, any> = {};
-  console.log('generatedConfigSchema', configParams.value)
-  configParams.value.forEach(param => {
-    if (!param.key) return;
-
-    schema[param.key] = {
-      type: param.type,
-      title: param.title,
-      description: param.description,
-      required: param.required
-    };
-
-    if (param.placeholder) {
-      schema[param.key].placeholder = param.placeholder;
+  const props = defineProps<{
+    modelValue: {
+      name: string
+      description: string
+      module_path?: string
+      author?: string
+      version: string
+      tags?: string[]
+      category_id: number | null
+      code: string
+      is_public: boolean
+      markdown_docs?: string
+      config_schema?: string
     }
+    categories: McpCategoryInfo[]
+    isSubmitting?: boolean
+    configSchema?: object | string
+  }>()
 
-    if (param.default) {
-      schema[param.key].default = param.default;
-    }
-  });
+  const emit = defineEmits<{
+    (e: 'update:modelValue', value: any): void
+    (e: 'submit'): void
+    (e: 'cancel'): void
+    (e: 'format-code'): void
+  }>()
 
-  return schema;
-});
+  const formRef = ref()
+  const form = ref({ ...props.modelValue })
 
-// 添加配置参数
-const addConfigParam = () => {
-  resetParamForm();
-  isEditingParam.value = false;
-  paramDialogVisible.value = true;
-};
-
-// 编辑配置参数
-const editConfigParam = (index: number) => {
-  const param = configParams.value[index];
-  currentParam.value = { ...param };
-  editingParamIndex.value = index;
-  isEditingParam.value = true;
-  paramDialogVisible.value = true;
-};
-
-// 移除配置参数
-const removeConfigParam = (index: number) => {
-  configParams.value.splice(index, 1);
-  updateConfigSchema();
-};
-
-// 保存参数
-const saveParam = async () => {
-  console.log('saveParam', currentParam.value)
-  try {
-    await paramFormRef.value?.validate();
-
-    if (isEditingParam.value) {
-      // 编辑模式
-      configParams.value[editingParamIndex.value] = { ...currentParam.value };
-    } else {
-      // 新增模式
-      configParams.value.push({ ...currentParam.value });
-    }
-
-    updateConfigSchema();
-    paramDialogVisible.value = false;
-    resetParamForm();
-  } catch (error) {
-    console.error('参数验证失败:', error);
-  }
-};
-
-// 重置参数表单
-const resetParamForm = () => {
-  currentParam.value = {
+  // 参数编辑弹窗相关
+  const paramDialogVisible = ref(false)
+  const paramFormRef = ref()
+  const isEditingParam = ref(false)
+  const editingParamIndex = ref(-1)
+  const currentParam = ref({
     key: '',
     title: '',
     type: 'string',
@@ -398,521 +294,671 @@ const resetParamForm = () => {
     placeholder: '',
     default: '',
     required: false
-  };
-  editingParamIndex.value = -1;
-  paramFormRef.value?.resetFields();
-};
+  })
 
-// 获取类型标签样式
-const getTypeTagType = (type: string): 'primary' | 'success' | 'warning' | 'info' | 'danger' => {
-  const typeMap: Record<string, 'primary' | 'success' | 'warning' | 'info' | 'danger'> = {
-    string: 'primary',
-    integer: 'success',
-    password: 'warning',
-    boolean: 'info'
-  };
-  return typeMap[type] || 'primary';
-};
+  // 配置参数列表
+  const configParams = ref<
+    {
+      key: string
+      title: string
+      type: string
+      description: string
+      placeholder: string
+      default: string
+      required: boolean
+    }[]
+  >([])
 
-// 获取类型显示标签
-const getTypeLabel = (type: string) => {
-  const labelMap: Record<string, string> = {
-    string: '字符串',
-    integer: '整数',
-    password: '密码',
-    boolean: '布尔值'
-  };
-  return labelMap[type] || type;
-};
-
-// 更新配置 Schema
-const updateConfigSchema = () => {
-  const newSchema = JSON.stringify(generatedConfigSchema.value, null, 2);
-  if (form.value.config_schema !== newSchema) {
-    form.value.config_schema = newSchema;
+  // 表单验证规则
+  const rules = {
+    name: [
+      { required: true, message: '请输入服务名称', trigger: 'blur' },
+      { min: 2, max: 50, message: '长度在 2 到 50 个字符', trigger: 'blur' }
+    ],
+    description: [{ required: true, message: '请输入服务描述', trigger: 'blur' }],
+    code: [{ required: true, message: '请输入代码', trigger: 'blur' }]
   }
-};
 
-// 初始化配置参数
-const initConfigParams = () => {
-  configParams.value = [];
-  console.log('initConfigParams', form.value.config_schema)
-  if (form.value.config_schema) {
-    try {
-      let schema;
+  // 参数表单验证规则
+  const paramRules = {
+    key: [
+      { required: true, message: '请输入参数名', trigger: 'blur' },
+      {
+        pattern: /^[a-zA-Z_][a-zA-Z0-9_]*$/,
+        message: '参数名只能包含字母、数字和下划线，且不能以数字开头',
+        trigger: 'blur'
+      }
+    ],
+    title: [{ required: true, message: '请输入显示名称', trigger: 'blur' }],
+    type: [{ required: true, message: '请选择参数类型', trigger: 'change' }]
+  }
 
-      // 处理不同格式的 config_schema
-      if (typeof form.value.config_schema === 'string') {
-        // 如果是字符串，尝试解析为 JSON
-        schema = JSON.parse(form.value.config_schema);
-      } else if (typeof form.value.config_schema === 'object') {
-        // 如果已经是对象，直接使用
-        schema = form.value.config_schema;
-      } else {
-        console.warn('config_schema 格式不正确:', form.value.config_schema);
-        return;
+  // CodeMirror 扩展配置
+  const extensions = [
+    basicSetup,
+    python(),
+    oneDark,
+    keymap.of(defaultKeymap),
+    keymap.of([indentWithTab]),
+    indentUnit.of('    '),
+    keymap.of(searchKeymap),
+    keymap.of(historyKeymap),
+    history(),
+    search(),
+    bracketMatching(),
+    indentOnInput(),
+    foldGutter(),
+    lineNumbers(),
+    highlightActiveLineGutter(),
+    lintGutter(),
+    EditorView.theme({
+      '.cm-scroller': { overflow: 'auto' }
+    })
+  ]
+
+  // 生成配置 Schema
+  const generatedConfigSchema = computed(() => {
+    const schema: Record<string, any> = {}
+    console.log('generatedConfigSchema', configParams.value)
+    configParams.value.forEach((param) => {
+      if (!param.key) return
+
+      schema[param.key] = {
+        type: param.type,
+        title: param.title,
+        description: param.description,
+        required: param.required
       }
 
-      // 将对象转换为参数列表
-      Object.entries(schema).forEach(([key, config]: [string, any]) => {
-        configParams.value.push({
-          key,
-          title: config.title || '',
-          type: config.type || 'string',
-          description: config.description || '',
-          placeholder: config.placeholder || '',
-          default: config.default || '',
-          required: config.required || false
-        });
-      });
+      if (param.placeholder) {
+        schema[param.key].placeholder = param.placeholder
+      }
 
-      console.log('initConfigParams 2', configParams.value)
+      if (param.default) {
+        schema[param.key].default = param.default
+      }
+    })
+
+    return schema
+  })
+
+  // 添加配置参数
+  const addConfigParam = () => {
+    resetParamForm()
+    isEditingParam.value = false
+    paramDialogVisible.value = true
+  }
+
+  // 编辑配置参数
+  const editConfigParam = (index: number) => {
+    const param = configParams.value[index]
+    currentParam.value = { ...param }
+    editingParamIndex.value = index
+    isEditingParam.value = true
+    paramDialogVisible.value = true
+  }
+
+  // 移除配置参数
+  const removeConfigParam = (index: number) => {
+    configParams.value.splice(index, 1)
+    updateConfigSchema()
+  }
+
+  // 保存参数
+  const saveParam = async () => {
+    console.log('saveParam', currentParam.value)
+    try {
+      await paramFormRef.value?.validate()
+
+      if (isEditingParam.value) {
+        // 编辑模式
+        configParams.value[editingParamIndex.value] = { ...currentParam.value }
+      } else {
+        // 新增模式
+        configParams.value.push({ ...currentParam.value })
+      }
+
+      updateConfigSchema()
+      paramDialogVisible.value = false
+      resetParamForm()
     } catch (error) {
-      console.error('解析配置 Schema 失败:', error);
+      console.error('参数验证失败:', error)
     }
   }
-};
 
-// 监听表单数据变化，同步到父组件
-watch(form, (newVal) => {
-  emit('update:modelValue', newVal);
-  console.log('form', newVal)
-}, { deep: true });
-
-// 监听 props 变化，初始化配置参数
-watch(() => props.modelValue, (newVal, oldVal) => {
-  console.log('props.modelValue', newVal)
-
-  // 深度比较，避免不必要的更新
-  const newStr = JSON.stringify(newVal);
-  const oldStr = JSON.stringify(oldVal);
-
-  if (newStr !== oldStr) {
-    form.value = { ...newVal };
-    nextTick(() => {
-      initConfigParams();
-    });
+  // 重置参数表单
+  const resetParamForm = () => {
+    currentParam.value = {
+      key: '',
+      title: '',
+      type: 'string',
+      description: '',
+      placeholder: '',
+      default: '',
+      required: false
+    }
+    editingParamIndex.value = -1
+    paramFormRef.value?.resetFields()
   }
-}, { immediate: true });
 
-// 暴露表单验证方法给父组件
-defineExpose({
-  validate: () => formRef.value?.validate(),
-  resetFields: () => formRef.value?.resetFields(),
-});
+  // 获取类型标签样式
+  const getTypeTagType = (type: string): 'primary' | 'success' | 'warning' | 'info' | 'danger' => {
+    const typeMap: Record<string, 'primary' | 'success' | 'warning' | 'info' | 'danger'> = {
+      string: 'primary',
+      integer: 'success',
+      password: 'warning',
+      boolean: 'info'
+    }
+    return typeMap[type] || 'primary'
+  }
+
+  // 获取类型显示标签
+  const getTypeLabel = (type: string) => {
+    const labelMap: Record<string, string> = {
+      string: '字符串',
+      integer: '整数',
+      password: '密码',
+      boolean: '布尔值'
+    }
+    return labelMap[type] || type
+  }
+
+  // 更新配置 Schema
+  const updateConfigSchema = () => {
+    const newSchema = JSON.stringify(generatedConfigSchema.value, null, 2)
+    if (form.value.config_schema !== newSchema) {
+      form.value.config_schema = newSchema
+    }
+  }
+
+  // 初始化配置参数
+  const initConfigParams = () => {
+    configParams.value = []
+    console.log('initConfigParams', form.value.config_schema)
+    if (form.value.config_schema) {
+      try {
+        let schema
+
+        // 处理不同格式的 config_schema
+        if (typeof form.value.config_schema === 'string') {
+          // 如果是字符串，尝试解析为 JSON
+          schema = JSON.parse(form.value.config_schema)
+        } else if (typeof form.value.config_schema === 'object') {
+          // 如果已经是对象，直接使用
+          schema = form.value.config_schema
+        } else {
+          console.warn('config_schema 格式不正确:', form.value.config_schema)
+          return
+        }
+
+        // 将对象转换为参数列表
+        Object.entries(schema).forEach(([key, config]: [string, any]) => {
+          configParams.value.push({
+            key,
+            title: config.title || '',
+            type: config.type || 'string',
+            description: config.description || '',
+            placeholder: config.placeholder || '',
+            default: config.default || '',
+            required: config.required || false
+          })
+        })
+
+        console.log('initConfigParams 2', configParams.value)
+      } catch (error) {
+        console.error('解析配置 Schema 失败:', error)
+      }
+    }
+  }
+
+  // 监听表单数据变化，同步到父组件
+  watch(
+    form,
+    (newVal) => {
+      emit('update:modelValue', newVal)
+      console.log('form', newVal)
+    },
+    { deep: true }
+  )
+
+  // 监听 props 变化，初始化配置参数
+  watch(
+    () => props.modelValue,
+    (newVal, oldVal) => {
+      console.log('props.modelValue', newVal)
+
+      // 深度比较，避免不必要的更新
+      const newStr = JSON.stringify(newVal)
+      const oldStr = JSON.stringify(oldVal)
+
+      if (newStr !== oldStr) {
+        form.value = { ...newVal }
+        nextTick(() => {
+          initConfigParams()
+        })
+      }
+    },
+    { immediate: true }
+  )
+
+  // 暴露表单验证方法给父组件
+  defineExpose({
+    validate: () => formRef.value?.validate(),
+    resetFields: () => formRef.value?.resetFields()
+  })
 </script>
 
 <script lang="ts">
-export default {
-  name: 'McpServiceForm'
-}
+  export default {
+    name: 'McpServiceForm'
+  }
 </script>
 
 <style scoped>
-.mcp-service-form {
-  width: 100%;
-}
+  .mcp-service-form {
+    width: 100%;
+  }
 
-.template-hint {
-  margin-bottom: 18px;
-}
+  .template-hint {
+    margin-bottom: 18px;
+  }
 
-.template-hint-content {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 16px;
-  width: 100%;
-}
+  .template-hint-content {
+    display: flex;
+    gap: 16px;
+    align-items: center;
+    justify-content: space-between;
+    width: 100%;
+  }
 
-.form-actions {
-  display: flex;
-  justify-content: flex-end;
-  margin-top: 20px;
-  gap: 10px;
-}
+  .form-actions {
+    display: flex;
+    gap: 10px;
+    justify-content: flex-end;
+    margin-top: 20px;
+  }
 
-.markdown-container {
-  display: flex;
-  gap: 16px;
-  width: 100%;
-  min-height: 300px;
-}
-
-/* 响应式布局 */
-@media (max-width: 992px) {
   .markdown-container {
-    flex-direction: column;
+    display: flex;
+    gap: 16px;
+    width: 100%;
+    min-height: 300px;
+  }
+
+  /* 响应式布局 */
+  @media (width <= 992px) {
+    .markdown-container {
+      flex-direction: column;
+    }
+
+    .markdown-edit-area,
+    .markdown-preview-area {
+      width: 100%;
+    }
+
+    .markdown-preview {
+      min-height: 200px;
+    }
   }
 
   .markdown-edit-area,
   .markdown-preview-area {
+    display: flex;
+    flex: 1;
+    flex-direction: column;
+    overflow: hidden;
+    border: 1px solid #dcdfe6;
+    border-radius: 8px;
+  }
+
+  .edit-header,
+  .preview-header {
+    padding: 8px 12px;
+    background-color: #f5f7fa;
+    border-bottom: 1px solid #dcdfe6;
+  }
+
+  .edit-title,
+  .preview-title {
+    font-size: 14px;
+    font-weight: 500;
+    color: #606266;
+  }
+
+  .markdown-editor {
     width: 100%;
+    height: 100%;
+    min-height: 300px;
+    border: none;
+    border-radius: 0;
   }
 
   .markdown-preview {
-    min-height: 200px;
+    height: 100%;
+    min-height: 300px;
+    padding: 16px;
+    overflow-y: auto;
+    background-color: #fff;
   }
-}
 
-.markdown-edit-area,
-.markdown-preview-area {
-  flex: 1;
-  display: flex;
-  flex-direction: column;
-  border: 1px solid #DCDFE6;
-  border-radius: 8px;
-  overflow: hidden;
-}
+  :deep(.el-textarea__inner) {
+    height: 100% !important;
+    min-height: 300px;
+    resize: none;
+    border: none;
+  }
 
-.edit-header,
-.preview-header {
-  padding: 8px 12px;
-  background-color: #f5f7fa;
-  border-bottom: 1px solid #DCDFE6;
-}
+  .markdown-content {
+    padding: 0.5rem;
+  }
 
-.edit-title,
-.preview-title {
-  font-weight: 500;
-  font-size: 14px;
-  color: #606266;
-}
+  :deep(.markdown-body) {
+    font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Helvetica, Arial, sans-serif;
+    font-size: 14px;
+    line-height: 1.6;
+    color: #333;
+  }
 
-.markdown-editor {
-  width: 100%;
-  border: none;
-  border-radius: 0;
-  height: 100%;
-  min-height: 300px;
-}
+  :deep(.markdown-body h1),
+  :deep(.markdown-body h2),
+  :deep(.markdown-body h3),
+  :deep(.markdown-body h4) {
+    margin-top: 1.5em;
+    margin-bottom: 0.75em;
+    font-weight: 600;
+  }
 
-.markdown-preview {
-  min-height: 300px;
-  padding: 16px;
-  background-color: #fff;
-  overflow-y: auto;
-  height: 100%;
-}
+  :deep(.markdown-body h1) {
+    padding-bottom: 0.3em;
+    font-size: 2em;
+    border-bottom: 1px solid #eee;
+  }
 
-:deep(.el-textarea__inner) {
-  border: none;
-  resize: none;
-  height: 100% !important;
-  min-height: 300px;
-}
+  :deep(.markdown-body h2) {
+    padding-bottom: 0.3em;
+    font-size: 1.5em;
+    border-bottom: 1px solid #eee;
+  }
 
-.markdown-content {
-  padding: 0.5rem;
-}
+  :deep(.markdown-body h3) {
+    font-size: 1.25em;
+  }
 
-:deep(.markdown-body) {
-  font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Helvetica, Arial, sans-serif;
-  font-size: 14px;
-  line-height: 1.6;
-  color: #333;
-}
+  :deep(.markdown-body h4) {
+    font-size: 1em;
+  }
 
-:deep(.markdown-body h1),
-:deep(.markdown-body h2),
-:deep(.markdown-body h3),
-:deep(.markdown-body h4) {
-  margin-top: 1.5em;
-  margin-bottom: 0.75em;
-  font-weight: 600;
-}
+  :deep(.markdown-body p) {
+    margin-bottom: 1em;
+  }
 
-:deep(.markdown-body h1) {
-  font-size: 2em;
-  border-bottom: 1px solid #eee;
-  padding-bottom: 0.3em;
-}
+  :deep(.markdown-body ul),
+  :deep(.markdown-body ol) {
+    padding-left: 2em;
+    margin-bottom: 1em;
+  }
 
-:deep(.markdown-body h2) {
-  font-size: 1.5em;
-  border-bottom: 1px solid #eee;
-  padding-bottom: 0.3em;
-}
+  :deep(.markdown-body li) {
+    margin-bottom: 0.5em;
+  }
 
-:deep(.markdown-body h3) {
-  font-size: 1.25em;
-}
+  :deep(.markdown-body code) {
+    padding: 0.2em 0.4em;
+    font-family: SFMono-Regular, Consolas, 'Liberation Mono', Menlo, monospace;
+    font-size: 0.9em;
+    background-color: #f6f8fa;
+    border-radius: 3px;
+  }
 
-:deep(.markdown-body h4) {
-  font-size: 1em;
-}
+  :deep(.markdown-body pre) {
+    padding: 1em;
+    margin-bottom: 1em;
+    overflow: auto;
+    background-color: #f6f8fa;
+    border-radius: 3px;
+  }
 
-:deep(.markdown-body p) {
-  margin-bottom: 1em;
-}
+  :deep(.markdown-body pre code) {
+    padding: 0;
+    background-color: transparent;
+  }
 
-:deep(.markdown-body ul),
-:deep(.markdown-body ol) {
-  padding-left: 2em;
-  margin-bottom: 1em;
-}
+  :deep(.markdown-body blockquote) {
+    padding: 0 1em;
+    margin-bottom: 1em;
+    color: #6a737d;
+    border-left: 0.25em solid #dfe2e5;
+  }
 
-:deep(.markdown-body li) {
-  margin-bottom: 0.5em;
-}
+  :deep(.markdown-body img) {
+    max-width: 100%;
+    height: auto;
+  }
 
-:deep(.markdown-body code) {
-  font-family: SFMono-Regular, Consolas, 'Liberation Mono', Menlo, monospace;
-  background-color: #f6f8fa;
-  padding: 0.2em 0.4em;
-  border-radius: 3px;
-  font-size: 0.9em;
-}
+  :deep(.markdown-body table) {
+    width: 100%;
+    margin-bottom: 1em;
+    border-collapse: collapse;
+  }
 
-:deep(.markdown-body pre) {
-  background-color: #f6f8fa;
-  border-radius: 3px;
-  padding: 1em;
-  overflow: auto;
-  margin-bottom: 1em;
-}
+  :deep(.markdown-body table th),
+  :deep(.markdown-body table td) {
+    padding: 6px 13px;
+    border: 1px solid #dfe2e5;
+  }
 
-:deep(.markdown-body pre code) {
-  background-color: transparent;
-  padding: 0;
-}
+  :deep(.markdown-body table th) {
+    font-weight: 600;
+    background-color: #f6f8fa;
+  }
 
-:deep(.markdown-body blockquote) {
-  border-left: 0.25em solid #dfe2e5;
-  padding: 0 1em;
-  color: #6a737d;
-  margin-bottom: 1em;
-}
+  :deep(.code-editor) {
+    width: 100%;
+    height: 400px;
+    overflow: auto;
+    font-family: 'Fira Code', 'JetBrains Mono', monospace;
+    font-size: 14px;
+    border-radius: 8px;
+  }
 
-:deep(.markdown-body img) {
-  max-width: 100%;
-  height: auto;
-}
+  :deep(.cm-editor) {
+    width: 100%;
+    height: 100%;
+    overflow: hidden;
+    border-radius: 8px;
+  }
 
-:deep(.markdown-body table) {
-  border-collapse: collapse;
-  width: 100%;
-  margin-bottom: 1em;
-}
+  :deep(.cm-scroller) {
+    max-height: 100%;
+    overflow: auto;
+    border-radius: 8px;
+  }
 
-:deep(.markdown-body table th),
-:deep(.markdown-body table td) {
-  border: 1px solid #dfe2e5;
-  padding: 6px 13px;
-}
+  :deep(.cm-gutters) {
+    background-color: rgb(45 45 45 / 95%);
+    border-right: 1px solid rgb(80 80 80 / 30%);
+    border-top-left-radius: 8px;
+    border-bottom-left-radius: 8px;
+  }
 
-:deep(.markdown-body table th) {
-  background-color: #f6f8fa;
-  font-weight: 600;
-}
+  :deep(.cm-activeLineGutter) {
+    background-color: rgb(70 70 70 / 50%);
+  }
 
-:deep(.code-editor) {
-  border-radius: 8px;
-  font-family: 'Fira Code', 'JetBrains Mono', monospace;
-  font-size: 14px;
-  height: 400px;
-  overflow: auto;
-  width: 100%;
-}
+  :deep(.cm-activeLine) {
+    background-color: rgb(60 60 60 / 50%);
+  }
 
-:deep(.cm-editor) {
-  height: 100%;
-  border-radius: 8px;
-  overflow: hidden;
-  width: 100%;
-}
+  :deep(.cm-content) {
+    padding: 8px 0;
+  }
 
-:deep(.cm-scroller) {
-  overflow: auto;
-  border-radius: 8px;
-  max-height: 100%;
-}
+  :deep(.cm-lineNumbers) {
+    color: rgb(150 150 150 / 70%);
+  }
 
-:deep(.cm-gutters) {
-  background-color: rgba(45, 45, 45, 0.95);
-  border-right: 1px solid rgba(80, 80, 80, 0.3);
-  border-top-left-radius: 8px;
-  border-bottom-left-radius: 8px;
-}
+  :deep(.cm-scroller::-webkit-scrollbar) {
+    width: 6px;
+    height: 6px;
+  }
 
-:deep(.cm-activeLineGutter) {
-  background-color: rgba(70, 70, 70, 0.5);
-}
+  :deep(.cm-scroller::-webkit-scrollbar-thumb) {
+    background-color: rgb(255 255 255 / 20%);
+    border-radius: 3px;
+  }
 
-:deep(.cm-activeLine) {
-  background-color: rgba(60, 60, 60, 0.5);
-}
+  :deep(.cm-scroller::-webkit-scrollbar-thumb:hover) {
+    background-color: rgb(255 255 255 / 30%);
+  }
 
-:deep(.cm-content) {
-  padding: 8px 0;
-}
+  :deep(.cm-scroller::-webkit-scrollbar-track) {
+    background-color: rgb(0 0 0 / 20%);
+    border-radius: 3px;
+  }
 
-:deep(.cm-lineNumbers) {
-  color: rgba(150, 150, 150, 0.7);
-}
-
-:deep(.cm-scroller::-webkit-scrollbar) {
-  width: 6px;
-  height: 6px;
-}
-
-:deep(.cm-scroller::-webkit-scrollbar-thumb) {
-  background-color: rgba(255, 255, 255, 0.2);
-  border-radius: 3px;
-}
-
-:deep(.cm-scroller::-webkit-scrollbar-thumb:hover) {
-  background-color: rgba(255, 255, 255, 0.3);
-}
-
-:deep(.cm-scroller::-webkit-scrollbar-track) {
-  background-color: rgba(0, 0, 0, 0.2);
-  border-radius: 3px;
-}
-
-.config-schema-container {
-  display: flex;
-  gap: 16px;
-  width: 100%;
-  min-height: 300px;
-}
-
-/* 响应式布局 */
-@media (max-width: 992px) {
   .config-schema-container {
-    flex-direction: column;
+    display: flex;
+    gap: 16px;
+    width: 100%;
+    min-height: 300px;
+  }
+
+  /* 响应式布局 */
+  @media (width <= 992px) {
+    .config-schema-container {
+      flex-direction: column;
+    }
+
+    .config-schema-table-area,
+    .config-schema-preview-area {
+      width: 100%;
+    }
+
+    .config-schema-preview {
+      min-height: 150px;
+    }
   }
 
   .config-schema-table-area,
   .config-schema-preview-area {
+    display: flex;
+    flex: 1;
+    flex-direction: column;
+    overflow: hidden;
+    border: 1px solid #dcdfe6;
+    border-radius: 8px;
+  }
+
+  .table-header {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding: 8px 12px;
+    background-color: #f5f7fa;
+    border-bottom: 1px solid #dcdfe6;
+  }
+
+  .table-title {
+    font-size: 14px;
+    font-weight: 500;
+    color: #606266;
+  }
+
+  .config-params-table {
     width: 100%;
   }
 
   .config-schema-preview {
-    min-height: 150px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    height: 100%;
+    min-height: 300px;
+    padding: 16px;
+    overflow-y: auto;
+    background-color: #fff;
   }
-}
 
-.config-schema-table-area,
-.config-schema-preview-area {
-  flex: 1;
-  display: flex;
-  flex-direction: column;
-  border: 1px solid #DCDFE6;
-  border-radius: 8px;
-  overflow: hidden;
-}
+  .json-preview {
+    height: 100%;
+    padding: 16px;
+    overflow-y: auto;
+    background-color: #fff;
+  }
 
-.table-header {
-  padding: 8px 12px;
-  background-color: #f5f7fa;
-  border-bottom: 1px solid #DCDFE6;
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-}
+  .preview-empty {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    width: 100%;
+    height: 100%;
+  }
 
-.table-title {
-  font-weight: 500;
-  font-size: 14px;
-  color: #606266;
-}
+  .info-icon {
+    margin-left: 8px;
+    color: #909399;
+    cursor: help;
+  }
 
-.config-params-table {
-  width: 100%;
-}
+  .edit-header .info-icon {
+    margin-left: auto;
+  }
 
-.config-schema-preview {
-  min-height: 300px;
-  padding: 16px;
-  background-color: #fff;
-  overflow-y: auto;
-  height: 100%;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-}
+  .edit-header {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+  }
 
-.json-preview {
-  padding: 16px;
-  background-color: #fff;
-  overflow-y: auto;
-  height: 100%;
-}
+  .empty-params {
+    padding: 20px;
+    text-align: center;
+  }
 
-.preview-empty {
-  width: 100%;
-  height: 100%;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-}
+  .json-preview pre {
+    padding: 12px;
+    margin: 0;
+    overflow-x: auto;
+    font-family: 'Fira Code', 'JetBrains Mono', monospace;
+    font-size: 12px;
+    line-height: 1.4;
+    color: #333;
+    background-color: #f8f9fa;
+    border-radius: 4px;
+  }
 
-.info-icon {
-  margin-left: 8px;
-  color: #909399;
-  cursor: help;
-}
+  :deep(.config-params-table .el-table__cell) {
+    padding: 8px 4px;
+  }
 
-.edit-header .info-icon {
-  margin-left: auto;
-}
+  :deep(.config-params-table .el-input__wrapper) {
+    border: 1px solid #dcdfe6;
+    box-shadow: none;
+  }
 
-.edit-header {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-}
+  :deep(.config-params-table .el-select) {
+    width: 100%;
+  }
 
-.empty-params {
-  padding: 20px;
-  text-align: center;
-}
+  :deep(.config-params-table .el-button) {
+    padding: 4px 8px;
+  }
 
-.json-preview pre {
-  margin: 0;
-  font-family: 'Fira Code', 'JetBrains Mono', monospace;
-  font-size: 12px;
-  line-height: 1.4;
-  color: #333;
-  background-color: #f8f9fa;
-  padding: 12px;
-  border-radius: 4px;
-  overflow-x: auto;
-}
+  .dialog-footer {
+    display: flex;
+    gap: 10px;
+    justify-content: flex-end;
+  }
 
-:deep(.config-params-table .el-table__cell) {
-  padding: 8px 4px;
-}
+  :deep(.el-dialog__body) {
+    padding: 20px;
+  }
 
-:deep(.config-params-table .el-input__wrapper) {
-  box-shadow: none;
-  border: 1px solid #dcdfe6;
-}
+  :deep(.el-form-item__label) {
+    font-weight: 500;
+  }
 
-:deep(.config-params-table .el-select) {
-  width: 100%;
-}
-
-:deep(.config-params-table .el-button) {
-  padding: 4px 8px;
-}
-
-.dialog-footer {
-  display: flex;
-  justify-content: flex-end;
-  gap: 10px;
-}
-
-:deep(.el-dialog__body) {
-  padding: 20px;
-}
-
-:deep(.el-form-item__label) {
-  font-weight: 500;
-}
-
-.config-params-table .el-button+.el-button {
-  margin-left: 8px;
-}
+  .config-params-table .el-button + .el-button {
+    margin-left: 8px;
+  }
 </style>

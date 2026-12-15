@@ -21,13 +21,23 @@ export const platformRoutes: AppRouteRecord[] = [
         path: 'scoring',
         name: 'TeacherScoring',
         component: '/teacher/scoring/index',
-        meta: { title: '科目管理', icon: 'ri:book-2-line', roles: teachersAndAdmins, keepAlive: true }
+        meta: {
+          title: '科目管理',
+          icon: 'ri:book-2-line',
+          roles: teachersAndAdmins,
+          keepAlive: true
+        }
       },
       {
         path: 'exams',
         name: 'TeacherExamManagement',
         component: '/teacher/scoring/ExamManagement',
-        meta: { title: '考试管理', icon: 'ri:calendar-event-line', roles: teachersAndAdmins, keepAlive: true }
+        meta: {
+          title: '考试管理',
+          icon: 'ri:calendar-event-line',
+          roles: teachersAndAdmins,
+          keepAlive: true
+        }
       },
       {
         path: 'scoring/subjects/:subjectId/exams/:examId',
@@ -39,7 +49,13 @@ export const platformRoutes: AppRouteRecord[] = [
         path: 'scoring/subjects/:subjectId/exams/:examId/grading-standards',
         name: 'teacher-grading-standards',
         component: '/teacher/scoring/GradingStandardsPage',
-        meta: { title: '阅卷标准', isHide: true, isFirstLevel: true, roles: teachersAndAdmins, keepAlive: true }
+        meta: {
+          title: '阅卷标准',
+          isHide: true,
+          isFirstLevel: true,
+          roles: teachersAndAdmins,
+          keepAlive: true
+        }
       },
       {
         path: 'scoring/subjects/:subjectId/exams/:examId/grading-templates',
@@ -102,7 +118,14 @@ export const platformRoutes: AppRouteRecord[] = [
     path: '/grading-standards',
     name: 'GradingStandardsManagement',
     component: '/teacher/scoring/WorkflowManagementPage',
-    meta: { title: '阅卷标准管理', icon: 'ri:article-line', isFirstLevel: true, roles: teachersAndAdmins, workflowModule: 'standards', keepAlive: true }
+    meta: {
+      title: '阅卷标准管理',
+      icon: 'ri:article-line',
+      isFirstLevel: true,
+      roles: teachersAndAdmins,
+      workflowModule: 'standards',
+      keepAlive: true
+    }
   },
   {
     path: '/answers',
@@ -114,13 +137,23 @@ export const platformRoutes: AppRouteRecord[] = [
         path: 'upload',
         name: 'AnswerUpload',
         component: '/teacher/answers/index',
-        meta: { title: '答卷上传', icon: 'ri:upload-cloud-2-line', roles: teachersAndAdmins, keepAlive: true }
+        meta: {
+          title: '答卷上传',
+          icon: 'ri:upload-cloud-2-line',
+          roles: teachersAndAdmins,
+          keepAlive: true
+        }
       },
       {
         path: 'parse',
         name: 'AnswerParse',
         component: '/teacher/answers/AnswerParsePage',
-        meta: { title: '答案抽取', icon: 'ri:file-search-line', roles: teachersAndAdmins, keepAlive: true }
+        meta: {
+          title: '答案抽取',
+          icon: 'ri:file-search-line',
+          roles: teachersAndAdmins,
+          keepAlive: true
+        }
       },
       {
         path: 'parse/:subjectId/:examId/:packageId/candidate-assignment-report',
@@ -146,7 +179,14 @@ export const platformRoutes: AppRouteRecord[] = [
     path: '/grading-templates',
     name: 'GradingTemplatesManagement',
     component: '/teacher/scoring/WorkflowManagementPage',
-    meta: { title: '阅卷模板管理', icon: 'ri:layout-grid-line', isHide: true, workflowModule: 'templates', roles: teachersAndAdmins, keepAlive: true }
+    meta: {
+      title: '阅卷模板管理',
+      icon: 'ri:layout-grid-line',
+      isHide: true,
+      workflowModule: 'templates',
+      roles: teachersAndAdmins,
+      keepAlive: true
+    }
   },
   {
     path: '/grading',
@@ -198,7 +238,13 @@ export const platformRoutes: AppRouteRecord[] = [
         path: 'tasks',
         name: 'GradingTasks',
         component: '/teacher/scoring/WorkflowManagementPage',
-        meta: { title: '阅卷任务', isHide: true, roles: teachersAndAdmins, workflowModule: 'grading', keepAlive: true }
+        meta: {
+          title: '阅卷任务',
+          isHide: true,
+          roles: teachersAndAdmins,
+          workflowModule: 'grading',
+          keepAlive: true
+        }
       },
       {
         // 试阅结果不再提供汇总页，旧地址统一回到正式评阅结果列表。
@@ -213,7 +259,7 @@ export const platformRoutes: AppRouteRecord[] = [
         component: '/teacher/scoring/GradingResultsPage',
         props: { initialDrawer: 'formal' },
         meta: { title: '查看正式评阅结果', isHide: true, roles: teachersAndAdmins, keepAlive: true }
-      },
+      }
     ]
   },
   {
@@ -223,8 +269,23 @@ export const platformRoutes: AppRouteRecord[] = [
     redirect: '/mcp-services/square',
     meta: { title: 'MCP服务管理', icon: 'ri:server-line', roles: administrators },
     children: [
-      { path: 'square', name: 'McpServiceSquare', component: '/marketplace/index', meta: { title: 'MCP广场', icon: 'ri:grid-line', roles: administrators, keepAlive: true } },
-      { path: 'publish', name: 'McpServicePublish', component: '/mcp/index', meta: { title: 'MCP发布服务', icon: 'ri:upload-cloud-line', roles: administrators, keepAlive: true } }
+      {
+        path: 'square',
+        name: 'McpServiceSquare',
+        component: '/marketplace/index',
+        meta: { title: 'MCP广场', icon: 'ri:grid-line', roles: administrators, keepAlive: true }
+      },
+      {
+        path: 'publish',
+        name: 'McpServicePublish',
+        component: '/mcp/index',
+        meta: {
+          title: 'MCP发布服务',
+          icon: 'ri:upload-cloud-line',
+          roles: administrators,
+          keepAlive: true
+        }
+      }
     ]
   },
   {
@@ -277,11 +338,36 @@ export const platformRoutes: AppRouteRecord[] = [
     redirect: '/platform-settings/overview',
     meta: { title: '系统设置', isHide: true, roles: administrators },
     children: [
-      { path: 'overview', name: 'system-management', component: '/system/index', meta: { title: '服务状态', isHide: true, roles: administrators } },
-      { path: 'python-packages', name: 'python-packages', component: '/system/PythonPackages', meta: { title: 'Python 环境', isHide: true, roles: administrators } },
-      { path: 'scheduled-tasks', name: 'scheduled-tasks', component: '/system/ScheduledTasks', meta: { title: '定时任务', isHide: true, roles: administrators } },
-      { path: 'mcp-secrets', name: 'mcp-auth-secret-management', component: '/mcp-auth/SecretManagement', meta: { title: 'MCP 密钥', isHide: true, roles: administrators } },
-      { path: 'mcp-access-logs', name: 'mcp-auth-access-logs', component: '/mcp-auth/AccessLogs', meta: { title: 'MCP 访问日志', isHide: true, roles: administrators } }
+      {
+        path: 'overview',
+        name: 'system-management',
+        component: '/system/index',
+        meta: { title: '服务状态', isHide: true, roles: administrators }
+      },
+      {
+        path: 'python-packages',
+        name: 'python-packages',
+        component: '/system/PythonPackages',
+        meta: { title: 'Python 环境', isHide: true, roles: administrators }
+      },
+      {
+        path: 'scheduled-tasks',
+        name: 'scheduled-tasks',
+        component: '/system/ScheduledTasks',
+        meta: { title: '定时任务', isHide: true, roles: administrators }
+      },
+      {
+        path: 'mcp-secrets',
+        name: 'mcp-auth-secret-management',
+        component: '/mcp-auth/SecretManagement',
+        meta: { title: 'MCP 密钥', isHide: true, roles: administrators }
+      },
+      {
+        path: 'mcp-access-logs',
+        name: 'mcp-auth-access-logs',
+        component: '/mcp-auth/AccessLogs',
+        meta: { title: 'MCP 访问日志', isHide: true, roles: administrators }
+      }
     ]
   },
   {

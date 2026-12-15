@@ -41,35 +41,43 @@ export async function fetchScoringContextNames(
 ): Promise<{ subjectName: string; examName: string; packageName: string }> {
   const sid = String(subjectId ?? '').trim()
   const eid = String(examId ?? '').trim()
-  const pid = String(packageId ?? '').trim().replace(/^local_/, '')
+  const pid = String(packageId ?? '')
+    .trim()
+    .replace(/^local_/, '')
 
   const subjectName = sid
     ? await cachedOrFetch(`subject:${sid}`, async () => {
-      const response = await getSubjects()
-      if (![0, 200].includes(response.code)) return ''
-      return String(
-        (response.data || []).find((subject: any) => String(subject.subject_id) === sid)?.subject_name || ''
-      )
-    })
-    : ''
-
-  const examName = sid && eid
-    ? await cachedOrFetch(`exam:${sid}:${eid}`, async () => {
-      const response = await getExams(sid)
-      if (![0, 200].includes(response.code)) return ''
-      return String((response.data || []).find((exam: any) => String(exam.id ?? exam.exam_id ?? '') === eid)?.exam_name || '')
-    })
-    : ''
-
-  const packageName = sid && eid && pid
-    ? stripParseTimestampSuffix(
-      await cachedOrFetch(`package:${sid}:${eid}:${pid}`, async () => {
-        const response = await getLocalPackage(sid, eid, pid, { quiet404: true } as any)
+        const response = await getSubjects()
         if (![0, 200].includes(response.code)) return ''
-        return String(response.data?.package_name || '')
+        return String(
+          (response.data || []).find((subject: any) => String(subject.subject_id) === sid)
+            ?.subject_name || ''
+        )
       })
-    )
     : ''
+
+  const examName =
+    sid && eid
+      ? await cachedOrFetch(`exam:${sid}:${eid}`, async () => {
+          const response = await getExams(sid)
+          if (![0, 200].includes(response.code)) return ''
+          return String(
+            (response.data || []).find((exam: any) => String(exam.id ?? exam.exam_id ?? '') === eid)
+              ?.exam_name || ''
+          )
+        })
+      : ''
+
+  const packageName =
+    sid && eid && pid
+      ? stripParseTimestampSuffix(
+          await cachedOrFetch(`package:${sid}:${eid}:${pid}`, async () => {
+            const response = await getLocalPackage(sid, eid, pid, { quiet404: true } as any)
+            if (![0, 200].includes(response.code)) return ''
+            return String(response.data?.package_name || '')
+          })
+        )
+      : ''
 
   return { subjectName, examName, packageName }
 }

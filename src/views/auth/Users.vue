@@ -471,7 +471,7 @@
     ],
     email: [
       {
-        validator: (rule: any, value: string, callback: Function) => {
+        validator: (rule: any, value: string, callback: (error?: Error) => void) => {
           if (!value) {
             callback() // 邮箱可以为空
           } else if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(value)) {
@@ -523,7 +523,7 @@
     try {
       const data = await getAllTenants()
       tenants.value = data.data
-    } catch (error) {
+    } catch {
       ElMessage.error('获取租户列表失败')
     }
   }
@@ -780,43 +780,36 @@
 
 <style scoped>
   .users-container {
+    min-height: calc(100vh - 70px);
     padding: 24px;
     background: linear-gradient(135deg, #f5f7fa 0%, #c3cfe2 100%);
-    min-height: calc(100vh - 70px);
   }
 
   /* 页面头部样式 */
   .page-header {
+    position: relative;
+    margin-bottom: 24px;
+    overflow: hidden;
     background: linear-gradient(135deg, #4f9cf9 0%, #1e40af 100%);
     border-radius: 16px;
-    margin-bottom: 24px;
-    box-shadow: 0 8px 32px rgba(79, 156, 249, 0.15);
-    overflow: hidden;
-    position: relative;
+    box-shadow: 0 8px 32px rgb(79 156 249 / 15%);
   }
 
   .page-header::before {
-    content: '';
     position: absolute;
-    top: 0;
-    left: 0;
-    right: 0;
-    bottom: 0;
-    background: linear-gradient(
-      135deg,
-      rgba(255, 255, 255, 0.1) 0%,
-      rgba(255, 255, 255, 0.05) 100%
-    );
+    inset: 0;
     pointer-events: none;
+    content: '';
+    background: linear-gradient(135deg, rgb(255 255 255 / 10%) 0%, rgb(255 255 255 / 5%) 100%);
   }
 
   .header-content {
-    display: flex;
-    justify-content: space-between;
-    align-items: center;
-    padding: 24px 32px;
     position: relative;
     z-index: 1;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding: 24px 32px;
   }
 
   .page-title {
@@ -825,16 +818,16 @@
   }
 
   .title-icon {
-    width: 48px;
-    height: 48px;
-    background: rgba(255, 255, 255, 0.2);
-    border-radius: 12px;
     display: flex;
     align-items: center;
     justify-content: center;
+    width: 48px;
+    height: 48px;
     margin-right: 16px;
+    background: rgb(255 255 255 / 20%);
     backdrop-filter: blur(10px);
-    border: 1px solid rgba(255, 255, 255, 0.3);
+    border: 1px solid rgb(255 255 255 / 30%);
+    border-radius: 12px;
   }
 
   .title-icon .el-icon {
@@ -847,14 +840,14 @@
     font-size: 28px;
     font-weight: 700;
     color: white;
-    text-shadow: 0 2px 4px rgba(0, 0, 0, 0.1);
+    text-shadow: 0 2px 4px rgb(0 0 0 / 10%);
   }
 
   .subtitle {
-    margin: 4px 0 0 0;
+    margin: 4px 0 0;
     font-size: 14px;
-    color: rgba(255, 255, 255, 0.8);
     font-weight: 400;
+    color: rgb(255 255 255 / 80%);
   }
 
   .header-actions {
@@ -863,63 +856,63 @@
   }
 
   .action-btn {
-    padding: 12px 24px;
-    border-radius: 12px;
-    font-weight: 600;
-    font-size: 14px;
-    border: none;
-    transition: all 0.3s ease;
-    backdrop-filter: blur(10px);
     position: relative;
+    padding: 12px 24px;
     overflow: hidden;
+    font-size: 14px;
+    font-weight: 600;
+    backdrop-filter: blur(10px);
+    border: none;
+    border-radius: 12px;
+    transition: all 0.3s ease;
   }
 
   .primary-btn {
-    background: rgba(255, 255, 255, 0.2);
     color: white;
-    border: 1px solid rgba(255, 255, 255, 0.3);
+    background: rgb(255 255 255 / 20%);
+    border: 1px solid rgb(255 255 255 / 30%);
   }
 
   .primary-btn:hover {
-    background: rgba(255, 255, 255, 0.3);
+    background: rgb(255 255 255 / 30%);
+    box-shadow: 0 8px 25px rgb(0 0 0 / 15%);
     transform: translateY(-2px);
-    box-shadow: 0 8px 25px rgba(0, 0, 0, 0.15);
   }
 
   .success-btn {
-    background: rgba(255, 255, 255, 0.15);
     color: white;
-    border: 1px solid rgba(255, 255, 255, 0.25);
+    background: rgb(255 255 255 / 15%);
+    border: 1px solid rgb(255 255 255 / 25%);
   }
 
   .success-btn:hover {
-    background: rgba(255, 255, 255, 0.25);
+    background: rgb(255 255 255 / 25%);
+    box-shadow: 0 8px 25px rgb(0 0 0 / 15%);
     transform: translateY(-2px);
-    box-shadow: 0 8px 25px rgba(0, 0, 0, 0.15);
   }
 
   /* 表格卡片样式 */
   .table-card {
-    background: white;
-    border-radius: 16px;
-    box-shadow: 0 8px 32px rgba(0, 0, 0, 0.08);
     overflow: hidden;
-    border: 1px solid rgba(255, 255, 255, 0.8);
+    background: white;
+    border: 1px solid rgb(255 255 255 / 80%);
+    border-radius: 16px;
+    box-shadow: 0 8px 32px rgb(0 0 0 / 8%);
   }
 
   .card-header {
-    background: linear-gradient(135deg, #f8fafc 0%, #e2e8f0 100%);
-    padding: 20px 24px;
-    border-bottom: 1px solid #e2e8f0;
     display: flex;
-    justify-content: space-between;
     align-items: center;
+    justify-content: space-between;
+    padding: 20px 24px;
+    background: linear-gradient(135deg, #f8fafc 0%, #e2e8f0 100%);
+    border-bottom: 1px solid #e2e8f0;
   }
 
   .card-title {
     display: flex;
-    align-items: center;
     gap: 12px;
+    align-items: center;
   }
 
   .card-title .el-icon {
@@ -934,12 +927,12 @@
   }
 
   .user-count {
-    font-size: 14px;
-    color: #64748b;
-    background: rgba(79, 156, 249, 0.1);
     padding: 6px 12px;
-    border-radius: 20px;
+    font-size: 14px;
     font-weight: 500;
+    color: #64748b;
+    background: rgb(79 156 249 / 10%);
+    border-radius: 20px;
   }
 
   .card-content {
@@ -952,8 +945,8 @@
   }
 
   :deep(.el-table) {
-    border: none;
     background: transparent;
+    border: none;
   }
 
   :deep(.el-table__header-wrapper) {
@@ -961,17 +954,17 @@
   }
 
   :deep(.el-table th) {
+    padding: 16px 12px;
+    font-size: 14px;
+    font-weight: 600;
+    color: #374151;
     background: #f8fafc !important;
     border: none;
-    color: #374151;
-    font-weight: 600;
-    font-size: 14px;
-    padding: 16px 12px;
   }
 
   :deep(.el-table td) {
-    border: none;
     padding: 16px 12px;
+    border: none;
     border-bottom: 1px solid #f1f5f9;
   }
 
@@ -981,38 +974,38 @@
 
   :deep(.el-table__row:hover) {
     background: #f8fafc !important;
+    box-shadow: 0 4px 12px rgb(0 0 0 / 5%);
     transform: translateY(-1px);
-    box-shadow: 0 4px 12px rgba(0, 0, 0, 0.05);
   }
 
   /* 表格内容样式 */
   .id-cell {
-    font-weight: 600;
-    color: #4f9cf9;
-    background: rgba(79, 156, 249, 0.1);
-    padding: 4px 8px;
-    border-radius: 6px;
     display: inline-block;
     min-width: 32px;
+    padding: 4px 8px;
+    font-weight: 600;
+    color: #4f9cf9;
     text-align: center;
+    background: rgb(79 156 249 / 10%);
+    border-radius: 6px;
   }
 
   .user-info {
     display: flex;
-    align-items: center;
     gap: 12px;
+    align-items: center;
   }
 
   .user-avatar {
-    width: 36px;
-    height: 36px;
-    background: linear-gradient(135deg, #4f9cf9 0%, #1e40af 100%);
-    border-radius: 50%;
     display: flex;
     align-items: center;
     justify-content: center;
-    color: white;
+    width: 36px;
+    height: 36px;
     font-size: 16px;
+    color: white;
+    background: linear-gradient(135deg, #4f9cf9 0%, #1e40af 100%);
+    border-radius: 50%;
   }
 
   .username {
@@ -1023,19 +1016,19 @@
   .fullname,
   .phone,
   .email {
-    color: #64748b;
     font-size: 14px;
+    color: #64748b;
   }
 
   /* 标签样式 */
   .status-tag,
   .admin-tag,
   .platform-tag {
-    border-radius: 20px;
-    font-weight: 500;
-    font-size: 12px;
     padding: 4px 12px;
+    font-size: 12px;
+    font-weight: 500;
     border: none;
+    border-radius: 20px;
   }
 
   /* 操作按钮样式 */
@@ -1047,61 +1040,61 @@
 
   .action-btn-small {
     padding: 6px 12px;
-    border-radius: 8px;
     font-size: 12px;
     font-weight: 500;
-    transition: all 0.3s ease;
     border: none;
+    border-radius: 8px;
+    transition: all 0.3s ease;
   }
 
   .edit-btn {
-    background: rgba(64, 158, 255, 0.1);
     color: #409eff;
+    background: rgb(64 158 255 / 10%);
   }
 
   .edit-btn:hover {
-    background: rgba(64, 158, 255, 0.2);
+    background: rgb(64 158 255 / 20%);
     transform: translateY(-1px);
   }
 
   .password-btn {
-    background: rgba(230, 162, 60, 0.1);
     color: #e6a23c;
+    background: rgb(230 162 60 / 10%);
   }
 
   .password-btn:hover {
-    background: rgba(230, 162, 60, 0.2);
+    background: rgb(230 162 60 / 20%);
     transform: translateY(-1px);
   }
 
   .delete-btn {
-    background: rgba(245, 108, 108, 0.1);
     color: #f56c6c;
+    background: rgb(245 108 108 / 10%);
   }
 
   .delete-btn:hover {
-    background: rgba(245, 108, 108, 0.2);
+    background: rgb(245 108 108 / 20%);
     transform: translateY(-1px);
   }
 
   /* 对话框样式 */
   :deep(.el-dialog) {
-    border-radius: 16px;
     overflow: hidden;
-    box-shadow: 0 20px 60px rgba(0, 0, 0, 0.15);
-    border: 1px solid rgba(255, 255, 255, 0.8);
+    border: 1px solid rgb(255 255 255 / 80%);
+    border-radius: 16px;
+    box-shadow: 0 20px 60px rgb(0 0 0 / 15%);
   }
 
   :deep(.el-dialog__header) {
-    background: linear-gradient(135deg, #4f9cf9 0%, #1e40af 100%);
     padding: 24px;
     margin: 0;
+    background: linear-gradient(135deg, #4f9cf9 0%, #1e40af 100%);
   }
 
   :deep(.el-dialog__title) {
-    color: white;
-    font-weight: 600;
     font-size: 18px;
+    font-weight: 600;
+    color: white;
   }
 
   :deep(.el-dialog__headerbtn) {
@@ -1110,8 +1103,8 @@
   }
 
   :deep(.el-dialog__close) {
-    color: white;
     font-size: 18px;
+    color: white;
   }
 
   :deep(.el-dialog__body) {
@@ -1131,26 +1124,26 @@
   }
 
   :deep(.el-form-item__label) {
-    color: #374151;
-    font-weight: 600;
     font-size: 14px;
+    font-weight: 600;
+    color: #374151;
   }
 
   :deep(.el-input__wrapper) {
-    border-radius: 12px;
     border: 1px solid #e2e8f0;
+    border-radius: 12px;
+    box-shadow: 0 2px 4px rgb(0 0 0 / 2%);
     transition: all 0.3s ease;
-    box-shadow: 0 2px 4px rgba(0, 0, 0, 0.02);
   }
 
   :deep(.el-input__wrapper:hover) {
     border-color: #4f9cf9;
-    box-shadow: 0 4px 12px rgba(79, 156, 249, 0.1);
+    box-shadow: 0 4px 12px rgb(79 156 249 / 10%);
   }
 
   :deep(.el-input__wrapper.is-focus) {
     border-color: #4f9cf9;
-    box-shadow: 0 0 0 3px rgba(79, 156, 249, 0.1);
+    box-shadow: 0 0 0 3px rgb(79 156 249 / 10%);
   }
 
   :deep(.el-select .el-input__wrapper) {
@@ -1164,17 +1157,17 @@
   /* 对话框底部按钮 */
   .dialog-footer {
     display: flex;
-    justify-content: flex-end;
     gap: 12px;
+    justify-content: flex-end;
   }
 
   .cancel-btn {
     padding: 10px 24px;
-    border-radius: 12px;
-    border: 1px solid #e2e8f0;
-    background: white;
-    color: #64748b;
     font-weight: 500;
+    color: #64748b;
+    background: white;
+    border: 1px solid #e2e8f0;
+    border-radius: 12px;
     transition: all 0.3s ease;
   }
 
@@ -1186,21 +1179,21 @@
 
   .save-btn {
     padding: 10px 24px;
-    border-radius: 12px;
+    font-weight: 600;
+    color: white;
     background: linear-gradient(135deg, #4f9cf9 0%, #1e40af 100%);
     border: none;
-    color: white;
-    font-weight: 600;
+    border-radius: 12px;
     transition: all 0.3s ease;
   }
 
   .save-btn:hover {
+    box-shadow: 0 8px 25px rgb(79 156 249 / 30%);
     transform: translateY(-2px);
-    box-shadow: 0 8px 25px rgba(79, 156, 249, 0.3);
   }
 
   /* 响应式设计 */
-  @media (max-width: 768px) {
+  @media (width <= 768px) {
     .users-container {
       padding: 16px;
     }
@@ -1212,8 +1205,8 @@
     }
 
     .header-actions {
-      width: 100%;
       justify-content: center;
+      width: 100%;
     }
 
     .action-btn {
@@ -1224,7 +1217,7 @@
 
   /* 加载动画 */
   :deep(.el-loading-mask) {
-    background: rgba(255, 255, 255, 0.9);
+    background: rgb(255 255 255 / 90%);
     backdrop-filter: blur(4px);
   }
 
@@ -1254,215 +1247,259 @@
 
   /* Align the administration page with the application shell. */
   .users-container {
-    padding: 0;
     min-height: auto;
+    padding: 0;
     background: transparent;
   }
+
   .page-header {
     margin-bottom: 16px;
+    background: var(--el-bg-color);
     border: 1px solid var(--el-border-color-light);
     border-radius: 8px;
-    background: var(--el-bg-color);
     box-shadow: none;
   }
+
   .page-header::before {
     display: none;
   }
+
   .header-content {
     padding: 18px 20px;
   }
+
   .title-icon {
     width: 40px;
     height: 40px;
     margin-right: 12px;
-    border: 0;
-    border-radius: 8px;
     background: var(--el-color-primary-light-9);
     backdrop-filter: none;
+    border: 0;
+    border-radius: 8px;
   }
+
   .title-icon .el-icon {
-    color: var(--el-color-primary);
     font-size: 20px;
+    color: var(--el-color-primary);
   }
+
   .title-text h2 {
-    color: var(--el-text-color-primary);
     font-size: 20px;
     font-weight: 600;
+    color: var(--el-text-color-primary);
     text-shadow: none;
   }
+
   .subtitle {
-    color: var(--el-text-color-secondary);
     font-size: 14px;
+    color: var(--el-text-color-secondary);
   }
+
   .action-btn {
     padding: 9px 15px;
-    border: 1px solid var(--el-border-color);
-    border-radius: 4px;
     font-weight: 500;
     backdrop-filter: none;
+    border: 1px solid var(--el-border-color);
+    border-radius: 4px;
   }
+
   .primary-btn,
   .success-btn {
     color: var(--el-color-primary);
     background: var(--el-bg-color);
     border-color: var(--el-border-color);
   }
+
   .primary-btn:hover,
   .success-btn:hover {
     color: var(--el-color-primary);
     background: var(--el-fill-color-light);
     border-color: var(--el-color-primary-light-5);
-    transform: none;
     box-shadow: none;
+    transform: none;
   }
+
   .table-card {
     border: 1px solid var(--el-border-color-light);
     border-radius: 8px;
     box-shadow: none;
   }
+
   .card-header {
     padding: 15px 20px;
-    border-bottom-color: var(--el-border-color-lighter);
     background: var(--el-bg-color);
+    border-bottom-color: var(--el-border-color-lighter);
   }
+
   .card-title .el-icon {
     color: var(--el-color-primary);
   }
+
   .card-title span {
-    color: var(--el-text-color-primary);
     font-size: 16px;
     font-weight: 600;
+    color: var(--el-text-color-primary);
   }
+
   .user-count {
+    font-weight: 400;
     color: var(--el-text-color-secondary);
     background: var(--el-fill-color-light);
     border-radius: 4px;
-    font-weight: 400;
   }
+
   :deep(.el-table th) {
+    padding: 12px;
+    font-weight: 600;
     color: var(--el-text-color-regular);
     background: var(--el-fill-color-light) !important;
-    font-weight: 600;
-    padding: 12px;
   }
+
   :deep(.el-table td) {
     padding: 12px;
   }
+
   :deep(.el-table__row:hover) {
-    transform: none;
     box-shadow: none;
+    transform: none;
   }
+
   .id-cell {
     color: var(--el-color-primary);
     background: var(--el-color-primary-light-9);
     border-radius: 4px;
   }
+
   .user-avatar {
     color: var(--el-color-primary);
     background: var(--el-color-primary-light-9);
   }
+
   .username {
-    color: var(--el-text-color-primary);
     font-weight: 500;
+    color: var(--el-text-color-primary);
   }
+
   .fullname,
   .phone,
   .email {
     color: var(--el-text-color-regular);
   }
+
   .status-tag,
   .admin-tag,
   .platform-tag {
     padding: 2px 8px;
     border-radius: 4px;
   }
+
   .action-btn-small {
     padding: 4px 6px;
     border-radius: 4px;
     transition: color 0.2s ease;
   }
+
   .edit-btn,
   .password-btn,
   .delete-btn {
     color: var(--el-color-primary);
     background: transparent;
   }
+
   .edit-btn:hover,
   .password-btn:hover,
   .delete-btn:hover {
     background: transparent;
     transform: none;
   }
+
   :deep(.el-dialog) {
     border: 1px solid var(--el-border-color-light);
     border-radius: 8px;
     box-shadow: var(--el-box-shadow);
   }
+
   :deep(.el-dialog__header) {
     padding: 18px 20px;
     background: var(--el-bg-color);
     border-bottom: 1px solid var(--el-border-color-lighter);
   }
+
   :deep(.el-dialog__title) {
-    color: var(--el-text-color-primary);
     font-size: 16px;
     font-weight: 600;
+    color: var(--el-text-color-primary);
   }
+
   :deep(.el-dialog__headerbtn) {
     top: 18px;
     right: 20px;
   }
+
   :deep(.el-dialog__close) {
     color: var(--el-text-color-secondary);
   }
+
   :deep(.el-dialog__body) {
     padding: 22px 20px;
   }
+
   :deep(.el-dialog__footer) {
     padding: 14px 20px;
     background: var(--el-fill-color-lighter);
     border-top: 1px solid var(--el-border-color-lighter);
   }
+
   :deep(.el-form-item__label) {
-    color: var(--el-text-color-regular);
     font-weight: 500;
+    color: var(--el-text-color-regular);
   }
+
   :deep(.el-input__wrapper) {
     border-radius: 4px;
     box-shadow: 0 0 0 1px var(--el-border-color) inset;
   }
+
   :deep(.el-input__wrapper:hover) {
     box-shadow: 0 0 0 1px var(--el-border-color-hover) inset;
   }
+
   :deep(.el-input__wrapper.is-focus) {
     box-shadow: 0 0 0 1px var(--el-color-primary) inset;
   }
+
   :deep(.el-select .el-input__wrapper) {
     border-radius: 4px;
   }
+
   :deep(.el-switch) {
     --el-switch-on-color: var(--el-color-primary);
   }
+
   .cancel-btn,
   .save-btn {
     padding: 9px 16px;
-    border-radius: 4px;
     font-weight: 400;
+    border-radius: 4px;
     transition: none;
   }
+
   .cancel-btn:hover,
   .save-btn:hover {
-    transform: none;
     box-shadow: none;
+    transform: none;
   }
+
   .save-btn {
     background: var(--el-color-primary);
     border: 1px solid var(--el-color-primary);
   }
+
   :deep(.el-loading-mask) {
     background: var(--el-mask-color-extra-light);
     backdrop-filter: none;
   }
+
   :deep(.el-loading-spinner) {
     color: var(--el-color-primary);
   }

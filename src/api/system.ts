@@ -33,10 +33,7 @@ export const installPackage = (data: {
 }
 
 // 升级Python包
-export const upgradePackage = (data: {
-  package_name: string
-  index_url?: string
-}) => {
+export const upgradePackage = (data: { package_name: string; index_url?: string }) => {
   return api.post(`${apiPrefix}/system/python/upgrade`, data)
 }
 
@@ -66,11 +63,7 @@ export const startService = (serviceName: string) => {
 }
 
 // 获取系统日志
-export const getSystemLogs = (params?: {
-  level?: string
-  limit?: number
-  offset?: number
-}) => {
+export const getSystemLogs = (params?: { level?: string; limit?: number; offset?: number }) => {
   return api.get(`${apiPrefix}/system/logs`, { params })
 }
 
@@ -89,4 +82,4 @@ export const executeScheduledTask = (taskName: string) => {
   return api.post(`${apiPrefix}/system/scheduled-tasks/execute`, {
     task_name: taskName
   })
-} 
+}

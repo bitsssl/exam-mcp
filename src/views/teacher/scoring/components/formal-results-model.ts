@@ -63,10 +63,16 @@ export const buildFormalTopics = (
   answerJson: StudentAnswerJson | null | undefined,
   blankPaperJson?: Record<string, any> | null
 ): FormalTopicNode[] =>
-  buildBlankPaperQuestions(getQuestionList(answerJson || null), blankPaperJson || null) as FormalTopicNode[]
+  buildBlankPaperQuestions(
+    getQuestionList(answerJson || null),
+    blankPaperJson || null
+  ) as FormalTopicNode[]
 
 /** 某道大题下参与评分的题目（全部小题，保留下标使题号不变） */
-export const topicQuestionRefs = (topic: FormalTopicNode, topicIndex: number): FormalQuestionRef[] => {
+export const topicQuestionRefs = (
+  topic: FormalTopicNode,
+  topicIndex: number
+): FormalQuestionRef[] => {
   const subs = topic.sub_question || []
   if (!subs.length) {
     return [{ questionNo: String(topicIndex + 1), topicIndex, subIndex: -1, topicHasSubs: false }]
@@ -82,7 +88,10 @@ export const topicQuestionRefs = (topic: FormalTopicNode, topicIndex: number): F
 export const buildFormalQuestionRefs = (topics: FormalTopicNode[]): FormalQuestionRef[] =>
   topics.flatMap((topic, topicIndex) => topicQuestionRefs(topic, topicIndex))
 
-export const normalizeResultQuestionNo = (value: unknown) => String(value || '').trim().replace(/^q/i, '')
+export const normalizeResultQuestionNo = (value: unknown) =>
+  String(value || '')
+    .trim()
+    .replace(/^q/i, '')
 
 /** 评分记录是否覆盖某道评分题目（大题级整题记录覆盖该大题全部小题） */
 export const recordCoversQuestion = (recordQuestionNo: unknown, ref: FormalQuestionRef) => {
@@ -114,7 +123,9 @@ export const aggregateRecords = (records: LocalGradingRecordItem[]) => {
     if (!previous || recordTime(record) >= recordTime(previous)) byService.set(key, record)
   })
   const latest = [...byService.values()]
-  const scores = latest.map((record) => numericScore(record.score)).filter((score): score is number => score !== null)
+  const scores = latest
+    .map((record) => numericScore(record.score))
+    .filter((score): score is number => score !== null)
   const maxScores = latest
     .map((record) => numericScore(record.max_score))
     .filter((score): score is number => score !== null && score > 0)
@@ -130,7 +141,9 @@ export const aggregateRecords = (records: LocalGradingRecordItem[]) => {
     if (summary) commentSet.add(`（${summary}）`)
   })
   const comments = [...commentSet]
-  const versions = latest.map((record) => Number(record.question_version_no || 0)).filter((value) => value > 0)
+  const versions = latest
+    .map((record) => Number(record.question_version_no || 0))
+    .filter((value) => value > 0)
   return {
     score: scores.length ? Number(scores.reduce((sum, score) => sum + score, 0).toFixed(2)) : null,
     maxScore: maxScores.length ? Math.max(...maxScores) : null,
@@ -146,7 +159,11 @@ export const aggregateRecords = (records: LocalGradingRecordItem[]) => {
 export const extractReviewSummaryText = (record: LocalGradingRecordItem): string => {
   let raw = record.mcp_raw_json
   if (typeof raw === 'string') {
-    try { raw = JSON.parse(raw) } catch { raw = null }
+    try {
+      raw = JSON.parse(raw)
+    } catch {
+      raw = null
+    }
   }
   const summary = String((raw as any)?.review_summary || '').trim()
   if (summary) return summary
@@ -177,38 +194,58 @@ export const topicHasAssignmentFiles = (
   if (!Array.isArray(questions)) return true
   const subs = topic?.sub_question || []
   const probes: Array<{ questionNo: string; questionText: string }> = subs.length
-    ? subs.map((sub, subIndex) => ({ questionNo: `${majorNo}.${subIndex + 1}`, questionText: String(sub.question || '') }))
+    ? subs.map((sub, subIndex) => ({
+        questionNo: `${majorNo}.${subIndex + 1}`,
+        questionText: String(sub.question || '')
+      }))
     : []
   // 大题本身也查一次：归属结果可能把文件直接挂在大题号（如 Q3 / Q3_3DSMAX）下
   probes.push({ questionNo: majorNo, questionText: String(topic?.question || '') })
-  return probes.some((probe) => getAssignmentQuestionFiles(assignment, probe.questionNo, probe.questionText).length > 0)
+  return probes.some(
+    (probe) =>
+      getAssignmentQuestionFiles(assignment, probe.questionNo, probe.questionText).length > 0
+  )
 }
 
 /** 某道评分题目的成绩：优先小题级记录，缺失时回退大题级整题记录 */
-export const getQuestionGrade = (records: LocalGradingRecordItem[], ref: FormalQuestionRef): QuestionGrade | null => {
-  const exact = records.filter((record) => normalizeResultQuestionNo(record.question_no) === ref.questionNo)
+export const getQuestionGrade = (
+  records: LocalGradingRecordItem[],
+  ref: FormalQuestionRef
+): QuestionGrade | null => {
+  const exact = records.filter(
+    (record) => normalizeResultQuestionNo(record.question_no) === ref.questionNo
+  )
   const covering = exact.length
     ? exact
     : records.filter((record) => recordCoversQuestion(record.question_no, ref))
   if (!covering.length) return null
   const aggregated = aggregateRecords(covering)
-  const wholeTopic = !exact.length
-    && ref.topicHasSubs
-    && covering.some((record) => !normalizeResultQuestionNo(record.question_no).includes('.'))
+  const wholeTopic =
+    !exact.length &&
+    ref.topicHasSubs &&
+    covering.some((record) => !normalizeResultQuestionNo(record.question_no).includes('.'))
   return { ...aggregated, wholeTopic }
 }
 
-const topicLevelRecords = (records: LocalGradingRecordItem[], topic: FormalTopicNode, topicIndex: number) => {
+const topicLevelRecords = (
+  records: LocalGradingRecordItem[],
+  topic: FormalTopicNode,
+  topicIndex: number
+) => {
   const hasSubs = (topic.sub_question || []).length > 0
   if (!hasSubs) {
-    return records.filter((record) => recordCoversQuestion(record.question_no, {
-      questionNo: String(topicIndex + 1),
-      topicIndex,
-      subIndex: -1,
-      topicHasSubs: false
-    }))
+    return records.filter((record) =>
+      recordCoversQuestion(record.question_no, {
+        questionNo: String(topicIndex + 1),
+        topicIndex,
+        subIndex: -1,
+        topicHasSubs: false
+      })
+    )
   }
-  return records.filter((record) => normalizeResultQuestionNo(record.question_no) === String(topicIndex + 1))
+  return records.filter(
+    (record) => normalizeResultQuestionNo(record.question_no) === String(topicIndex + 1)
+  )
 }
 
 /**
@@ -242,7 +279,9 @@ export const getTopicGrade = (
   let hasScore = false
   const coveredByExact = new Set<string>()
   refs.forEach((ref) => {
-    const exact = records.filter((record) => normalizeResultQuestionNo(record.question_no) === ref.questionNo)
+    const exact = records.filter(
+      (record) => normalizeResultQuestionNo(record.question_no) === ref.questionNo
+    )
     if (!exact.length) return
     coveredByExact.add(ref.questionNo)
     gradedCount += 1
@@ -302,9 +341,10 @@ export const summarizeStudentFormal = (
 /** 阅卷标准题号 -> 满分（评分服务按标准内满分执行，优先级最高） */
 export const buildStandardMaxScoreMap = (standards: any[], standardId?: number | string | null) => {
   const list = Array.isArray(standards) ? standards : []
-  const target = standardId !== undefined && standardId !== null && String(standardId) !== ''
-    ? list.find((standard) => Number(standard.standard_id) === Number(standardId))
-    : null
+  const target =
+    standardId !== undefined && standardId !== null && String(standardId) !== ''
+      ? list.find((standard) => Number(standard.standard_id) === Number(standardId))
+      : null
   const source = target || list[list.length - 1]
   const map = new Map<string, number>()
   ;(source?.standard_items || []).forEach((item: any) => {
@@ -328,10 +368,13 @@ export const buildStandardMaxScoreMap = (standards: any[], standardId?: number |
  */
 const ELECTIVE_TOPIC_PATTERN = /(?:[一二三四五]|\d+)\s*选一/
 
-const isElectiveTopic = (topic: FormalTopicNode) => ELECTIVE_TOPIC_PATTERN.test(String(topic?.question || ''))
+const isElectiveTopic = (topic: FormalTopicNode) =>
+  ELECTIVE_TOPIC_PATTERN.test(String(topic?.question || ''))
 
 const parseDeclaredTopicScore = (topic: FormalTopicNode): number | null => {
-  const matches = Array.from(String(topic?.question || '').matchAll(/(?<![A-Za-z0-9])(\d+(?:\.\d+)?)\s*分/g))
+  const matches = Array.from(
+    String(topic?.question || '').matchAll(/(?<![A-Za-z0-9])(\d+(?:\.\d+)?)\s*分/g)
+  )
   if (!matches.length) return null
   const score = Number(matches[matches.length - 1][1])
   return Number.isFinite(score) && score > 0 ? score : null
@@ -369,7 +412,9 @@ export const getTopicMaxScore = (
   const topicAggregated = aggregateRecords(topicLevelRecords(allRecords, topic, topicIndex))
   if (topicAggregated.maxScore) return topicAggregated.maxScore
   return refs.reduce<number>((sum, ref) => {
-    const exact = allRecords.filter((record) => normalizeResultQuestionNo(record.question_no) === ref.questionNo)
+    const exact = allRecords.filter(
+      (record) => normalizeResultQuestionNo(record.question_no) === ref.questionNo
+    )
     return sum + (aggregateRecords(exact).maxScore || 0)
   }, 0)
 }
@@ -379,4 +424,8 @@ export const getPaperMaxScore = (
   topics: FormalTopicNode[],
   allRecords: LocalGradingRecordItem[],
   maxScoreMap: Map<string, number>
-) => topics.reduce<number>((sum, _, topicIndex) => sum + getTopicMaxScore(topics, topicIndex, allRecords, maxScoreMap), 0)
+) =>
+  topics.reduce<number>(
+    (sum, _, topicIndex) => sum + getTopicMaxScore(topics, topicIndex, allRecords, maxScoreMap),
+    0
+  )

@@ -18,4 +18,4 @@ export const getRankingClass = (index: number): string => {
     default:
       return 'ranking-normal'
   }
-} 
+}

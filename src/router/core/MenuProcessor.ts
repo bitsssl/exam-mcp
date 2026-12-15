@@ -48,7 +48,10 @@ export async function refreshGradingTaskSubMenus(router: Router): Promise<void> 
   const parent = findMenuByNameInList(menuList, 'GradingResults')
   for (const child of parent?.children || []) {
     if (child.name && !router.hasRoute(child.name)) {
-      router.addRoute('GradingManagement', gradingResultRouteTransformer.transform(child, 1) as RouteRecordRaw)
+      router.addRoute(
+        'GradingManagement',
+        gradingResultRouteTransformer.transform(child, 1) as RouteRecordRaw
+      )
     }
   }
 }
@@ -122,18 +125,20 @@ export class MenuProcessor {
     }))
 
     if (!parent.children.length) {
-      parent.children = [{
-        path: 'results/latest',
-        name: 'GradingResultsLatest',
-        component: '/teacher/scoring/GradingResultsPage',
-        meta: {
-          title: '查看评阅结果',
-          icon: 'ri:bar-chart-box-line',
-          roles,
-          isHideTab: true,
-          keepAlive: true
+      parent.children = [
+        {
+          path: 'results/latest',
+          name: 'GradingResultsLatest',
+          component: '/teacher/scoring/GradingResultsPage',
+          meta: {
+            title: '查看评阅结果',
+            icon: 'ri:bar-chart-box-line',
+            roles,
+            isHideTab: true,
+            keepAlive: true
+          }
         }
-      }]
+      ]
     }
   }
 
@@ -145,7 +150,8 @@ export class MenuProcessor {
       stripParseTimestampSuffix(String(task.package_name || task.exam_name || '')) ||
       `任务${task.task_id}`
     const sameBaseCount = allTasks.filter(
-      (item) => stripParseTimestampSuffix(String(item.package_name || item.exam_name || '')) === base
+      (item) =>
+        stripParseTimestampSuffix(String(item.package_name || item.exam_name || '')) === base
     ).length
     return sameBaseCount > 1 ? `${base}（任务${task.task_id}）` : base
   }

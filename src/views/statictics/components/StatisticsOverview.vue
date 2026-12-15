@@ -104,9 +104,7 @@
                 <div class="card-info">
                   <div class="card-value">{{ serviceStats.total_templates }}</div>
                   <div class="card-label">模板总数</div>
-                  <div class="card-today">
-                    今日新增: +{{ serviceStats.today_new_templates }}
-                  </div>
+                  <div class="card-today"> 今日新增: +{{ serviceStats.today_new_templates }} </div>
                 </div>
               </div>
             </div>
@@ -157,266 +155,266 @@
 </template>
 
 <script setup>
-import {
-  DataBoard,
-  Refresh,
-  Monitor,
-  Promotion,
-  VideoPlay,
-  VideoPause,
-  Warning,
-  Document,
-  Folder,
-  DocumentCopy,
-  DataAnalysis,
-  Connection,
-  Tools
-} from '@element-plus/icons-vue'
+  import {
+    DataBoard,
+    Refresh,
+    Monitor,
+    Promotion,
+    VideoPlay,
+    VideoPause,
+    Warning,
+    Document,
+    Folder,
+    DocumentCopy,
+    DataAnalysis,
+    Connection,
+    Tools
+  } from '@element-plus/icons-vue'
 
-// 接收统计数据
-defineProps({
-  serviceStats: {
-    type: Object,
-    default: () => ({
-      total_services: 0,
-      running_services: 0,
-      stopped_services: 0,
-      error_services: 0,
-      total_template_groups: 0,
-      today_new_template_groups: 0,
-      total_templates: 0,
-      today_new_templates: 0,
-      total_service_calls: 0,
-      today_new_service_calls: 0,
-      total_tools_calls: 0,
-      today_new_tools_calls: 0
-    })
-  }
-})
+  // 接收统计数据
+  defineProps({
+    serviceStats: {
+      type: Object,
+      default: () => ({
+        total_services: 0,
+        running_services: 0,
+        stopped_services: 0,
+        error_services: 0,
+        total_template_groups: 0,
+        today_new_template_groups: 0,
+        total_templates: 0,
+        today_new_templates: 0,
+        total_service_calls: 0,
+        today_new_service_calls: 0,
+        total_tools_calls: 0,
+        today_new_tools_calls: 0
+      })
+    }
+  })
 
-// 定义事件
-defineEmits(['refresh'])
+  // 定义事件
+  defineEmits(['refresh'])
 
-// 格式化数字（大数字使用K、M等单位）
-const formatNumber = (num) => {
-  if (!num) return '0'
-  if (num >= 1000000) {
-    return (num / 1000000).toFixed(1) + 'M'
+  // 格式化数字（大数字使用K、M等单位）
+  const formatNumber = (num) => {
+    if (!num) return '0'
+    if (num >= 1000000) {
+      return (num / 1000000).toFixed(1) + 'M'
+    }
+    if (num >= 1000) {
+      return (num / 1000).toFixed(1) + 'K'
+    }
+    return num.toString()
   }
-  if (num >= 1000) {
-    return (num / 1000).toFixed(1) + 'K'
-  }
-  return num.toString()
-}
 </script>
 
 <style scoped>
-.statistics-overview {
-  margin-bottom: 32px;
-}
-
-.overview-card {
-  background: rgba(255, 255, 255, 0.95);
-  backdrop-filter: blur(10px);
-  border-radius: 20px;
-  overflow: hidden;
-  box-shadow: 0 8px 32px rgba(0, 0, 0, 0.08);
-  border: 1px solid rgba(255, 255, 255, 0.2);
-  transition: all 0.3s ease;
-}
-
-.overview-card:hover {
-  transform: translateY(-2px);
-  box-shadow: 0 12px 40px rgba(0, 0, 0, 0.12);
-}
-
-.card-header {
-  display: flex;
-  justify-content: space-between;
-  align-items: center;
-  padding: 24px 24px 16px;
-  border-bottom: 1px solid rgba(21, 101, 192, 0.1);
-  background: linear-gradient(135deg, rgba(33, 150, 243, 0.05) 0%, rgba(25, 118, 210, 0.05) 100%);
-}
-
-.header-title {
-  font-size: 18px;
-  font-weight: 700;
-  color: #1565c0;
-  display: flex;
-  align-items: center;
-  gap: 8px;
-}
-
-.header-icon {
-  font-size: 20px;
-  color: #2196f3;
-}
-
-.refresh-button {
-  border-radius: 8px;
-  transition: all 0.2s ease;
-  background: linear-gradient(135deg, #2196f3 0%, #1976d2 100%);
-  border: none;
-}
-
-.refresh-button:hover {
-  transform: scale(1.05);
-  background: linear-gradient(135deg, #1976d2 0%, #1565c0 100%);
-}
-
-.stats-grid {
-  padding: 24px;
-  display: flex;
-  flex-direction: column;
-  gap: 24px;
-}
-
-.stats-section {
-  background: rgba(248, 250, 252, 0.5);
-  border-radius: 16px;
-  padding: 20px;
-  border: 1px solid rgba(21, 101, 192, 0.08);
-}
-
-.section-title {
-  display: flex;
-  align-items: center;
-  gap: 8px;
-  margin: 0 0 16px 0;
-  font-size: 16px;
-  font-weight: 600;
-  color: #1565c0;
-}
-
-.stats-row {
-  display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
-  gap: 16px;
-}
-
-.stats-card {
-  background: var(--el-fill-color-blank);
-  border: 1px solid var(--el-border-color-lighter);
-  border-left: 4px solid var(--el-color-primary);
-  border-radius: 8px;
-  padding: 12px 18px;
-  position: relative;
-  overflow: hidden;
-  box-shadow: 0 4px 20px rgba(0, 0, 0, 0.1);
-  transition: all 0.3s ease;
-  color: var(--el-text-color-primary);
-}
-
-.stats-card:hover {
-  transform: translateY(-2px);
-  box-shadow: 0 8px 25px rgba(0, 0, 0, 0.15);
-}
-
-.card-content {
-  display: flex !important;
-  flex-direction: row !important;
-  align-items: center;
-  gap: 12px;
-  position: relative;
-  z-index: 2;
-}
-
-.card-icon {
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  width: 38px;
-  height: 38px;
-  flex: 0 0 38px;
-  border-radius: 50%;
-  background: var(--el-color-primary-light-9);
-  color: var(--el-color-primary);
-  font-size: 20px;
-}
-
-.card-info {
-  flex: 1;
-  display: flex;
-  flex-wrap: wrap;
-  align-items: baseline;
-  justify-content: space-between;
-  gap: 12px;
-}
-
-.card-value {
-  font-size: 26px;
-  font-weight: 700;
-  line-height: 1;
-  margin-bottom: 0;
-  order: 2;
-}
-
-.card-label {
-  font-size: 14px;
-  color: var(--el-text-color-secondary);
-  font-weight: 500;
-  order: 1;
-}
-
-.card-today {
-  flex-basis: 100%;
-  order: 3;
-  font-size: 12px;
-  color: var(--el-text-color-secondary);
-  margin-top: 4px;
-}
-
-/* 服务状态卡片 */
-.stats-card.total {
-  border-left-color: var(--el-color-primary);
-}
-
-.stats-card.running {
-  border-left-color: var(--el-color-success);
-}
-
-.stats-card.stopped {
-  border-left-color: var(--el-color-info);
-}
-
-.stats-card.error {
-  border-left-color: var(--el-color-danger);
-}
-
-/* 模板卡片 */
-.stats-card.template-groups {
-  border-left-color: var(--el-color-primary);
-}
-
-.stats-card.templates {
-  border-left-color: var(--el-color-success);
-}
-
-/* 调用卡片 */
-.stats-card.service-calls {
-  border-left-color: var(--el-color-primary);
-}
-
-.stats-card.tools-calls {
-  border-left-color: var(--el-color-info);
-}
-
-/* 响应式设计 */
-@media (max-width: 768px) {
-  .stats-row {
-    grid-template-columns: 1fr;
+  .statistics-overview {
+    margin-bottom: 32px;
   }
-  
+
+  .overview-card {
+    overflow: hidden;
+    background: rgb(255 255 255 / 95%);
+    backdrop-filter: blur(10px);
+    border: 1px solid rgb(255 255 255 / 20%);
+    border-radius: 20px;
+    box-shadow: 0 8px 32px rgb(0 0 0 / 8%);
+    transition: all 0.3s ease;
+  }
+
+  .overview-card:hover {
+    box-shadow: 0 12px 40px rgb(0 0 0 / 12%);
+    transform: translateY(-2px);
+  }
+
   .card-header {
-    padding: 16px;
-    flex-direction: column;
-    gap: 12px;
-    align-items: stretch;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding: 24px 24px 16px;
+    background: linear-gradient(135deg, rgb(33 150 243 / 5%) 0%, rgb(25 118 210 / 5%) 100%);
+    border-bottom: 1px solid rgb(21 101 192 / 10%);
   }
-  
+
+  .header-title {
+    display: flex;
+    gap: 8px;
+    align-items: center;
+    font-size: 18px;
+    font-weight: 700;
+    color: #1565c0;
+  }
+
+  .header-icon {
+    font-size: 20px;
+    color: #2196f3;
+  }
+
+  .refresh-button {
+    background: linear-gradient(135deg, #2196f3 0%, #1976d2 100%);
+    border: none;
+    border-radius: 8px;
+    transition: all 0.2s ease;
+  }
+
+  .refresh-button:hover {
+    background: linear-gradient(135deg, #1976d2 0%, #1565c0 100%);
+    transform: scale(1.05);
+  }
+
   .stats-grid {
-    padding: 16px;
+    display: flex;
+    flex-direction: column;
+    gap: 24px;
+    padding: 24px;
   }
-}
+
+  .stats-section {
+    padding: 20px;
+    background: rgb(248 250 252 / 50%);
+    border: 1px solid rgb(21 101 192 / 8%);
+    border-radius: 16px;
+  }
+
+  .section-title {
+    display: flex;
+    gap: 8px;
+    align-items: center;
+    margin: 0 0 16px;
+    font-size: 16px;
+    font-weight: 600;
+    color: #1565c0;
+  }
+
+  .stats-row {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+    gap: 16px;
+  }
+
+  .stats-card {
+    position: relative;
+    padding: 12px 18px;
+    overflow: hidden;
+    color: var(--el-text-color-primary);
+    background: var(--el-fill-color-blank);
+    border: 1px solid var(--el-border-color-lighter);
+    border-left: 4px solid var(--el-color-primary);
+    border-radius: 8px;
+    box-shadow: 0 4px 20px rgb(0 0 0 / 10%);
+    transition: all 0.3s ease;
+  }
+
+  .stats-card:hover {
+    box-shadow: 0 8px 25px rgb(0 0 0 / 15%);
+    transform: translateY(-2px);
+  }
+
+  .card-content {
+    position: relative;
+    z-index: 2;
+    display: flex !important;
+    flex-direction: row !important;
+    gap: 12px;
+    align-items: center;
+  }
+
+  .card-icon {
+    display: flex;
+    flex: 0 0 38px;
+    align-items: center;
+    justify-content: center;
+    width: 38px;
+    height: 38px;
+    font-size: 20px;
+    color: var(--el-color-primary);
+    background: var(--el-color-primary-light-9);
+    border-radius: 50%;
+  }
+
+  .card-info {
+    display: flex;
+    flex: 1;
+    flex-wrap: wrap;
+    gap: 12px;
+    align-items: baseline;
+    justify-content: space-between;
+  }
+
+  .card-value {
+    order: 2;
+    margin-bottom: 0;
+    font-size: 26px;
+    font-weight: 700;
+    line-height: 1;
+  }
+
+  .card-label {
+    order: 1;
+    font-size: 14px;
+    font-weight: 500;
+    color: var(--el-text-color-secondary);
+  }
+
+  .card-today {
+    flex-basis: 100%;
+    order: 3;
+    margin-top: 4px;
+    font-size: 12px;
+    color: var(--el-text-color-secondary);
+  }
+
+  /* 服务状态卡片 */
+  .stats-card.total {
+    border-left-color: var(--el-color-primary);
+  }
+
+  .stats-card.running {
+    border-left-color: var(--el-color-success);
+  }
+
+  .stats-card.stopped {
+    border-left-color: var(--el-color-info);
+  }
+
+  .stats-card.error {
+    border-left-color: var(--el-color-danger);
+  }
+
+  /* 模板卡片 */
+  .stats-card.template-groups {
+    border-left-color: var(--el-color-primary);
+  }
+
+  .stats-card.templates {
+    border-left-color: var(--el-color-success);
+  }
+
+  /* 调用卡片 */
+  .stats-card.service-calls {
+    border-left-color: var(--el-color-primary);
+  }
+
+  .stats-card.tools-calls {
+    border-left-color: var(--el-color-info);
+  }
+
+  /* 响应式设计 */
+  @media (width <= 768px) {
+    .stats-row {
+      grid-template-columns: 1fr;
+    }
+
+    .card-header {
+      flex-direction: column;
+      gap: 12px;
+      align-items: stretch;
+      padding: 16px;
+    }
+
+    .stats-grid {
+      padding: 16px;
+    }
+  }
 </style>

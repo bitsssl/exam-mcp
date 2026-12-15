@@ -1,31 +1,31 @@
-import api from './index';
-import { apiPrefix } from './index';
-import { SSEClientTransport } from "@modelcontextprotocol/sdk/client/sse.js";
-import { ApiResponse, McpServiceInfo } from '@/types/marketplace';
-import { useUserStore } from '@/store/modules/user';
+import api from './index'
+import { apiPrefix } from './index'
+import { SSEClientTransport } from '@modelcontextprotocol/sdk/client/sse.js'
+import { ApiResponse, McpServiceInfo } from '@/types/marketplace'
+import { useUserStore } from '@/store/modules/user'
 
 /**
  * 获取MCP服务状态
  */
 export async function getMcpStatus() {
-  const response = await api.get(`${apiPrefix}/service/status`);
-  return response.data;
+  const response = await api.get(`${apiPrefix}/service/status`)
+  return response.data
 }
 
 /**
  * 获取启用的工具列表
  */
 export async function getEnabledTools() {
-  const response = await api.get(`${apiPrefix}/service/enabled_tools`);
-  return response.data;
+  const response = await api.get(`${apiPrefix}/service/enabled_tools`)
+  return response.data
 }
 
 /**
  * 重启MCP服务
  */
 export async function restartMcpService() {
-  const response = await api.post(`${apiPrefix}/service/restart`);
-  return response.data;
+  const response = await api.post(`${apiPrefix}/service/restart`)
+  return response.data
 }
 
 /**
@@ -46,15 +46,18 @@ export async function loadTool(
     function_name: functionName,
     tool_name: toolName,
     description: description
-  });
-  return response.data;
+  })
+  return response.data
 }
 
 /**
  * 获取模块的服务列表
  * @param moduleId - 可选的模块ID
  */
-export async function listServices(moduleId?: number, forScoring = false): Promise<ApiResponse<McpServiceInfo[]>> {
+export async function listServices(
+  moduleId?: number,
+  forScoring = false
+): Promise<ApiResponse<McpServiceInfo[]>> {
   const params = new URLSearchParams()
   if (moduleId) {
     params.set('module_id', String(moduleId))
@@ -75,8 +78,8 @@ export async function listServices(moduleId?: number, forScoring = false): Promi
 export async function unloadTool(toolName: string) {
   const response = await api.post(`${apiPrefix}/service/unload_tool`, {
     tool_name: toolName
-  });
-  return response.data;
+  })
+  return response.data
 }
 
 /**
@@ -86,8 +89,8 @@ export async function unloadTool(toolName: string) {
 export async function updateSseUrl(sseUrl: string) {
   const response = await api.put(`${apiPrefix}/service/sse_url`, {
     sse_url: sseUrl
-  });
-  return response.data;
+  })
+  return response.data
 }
 
 /**
@@ -97,37 +100,37 @@ export async function updateSseUrl(sseUrl: string) {
 export async function connectToMcpSse(sseUrl: string) {
   try {
     // 获取用户信息，添加认证头
-    let headers: HeadersInit = {
-      Accept: "text/event-stream",
-    };
+    const headers: HeadersInit = {
+      Accept: 'text/event-stream'
+    }
 
     // 与其余 API 请求一致，使用壳子用户状态中的访问令牌。
-    const token = useUserStore().accessToken;
+    const token = useUserStore().accessToken
     if (token) {
-      headers['Authorization'] = token.startsWith('Bearer ') ? token : `Bearer ${token}`;
+      headers['Authorization'] = token.startsWith('Bearer ') ? token : `Bearer ${token}`
     }
 
     const transport = new SSEClientTransport(new URL(sseUrl), {
       eventSourceInit: {
-        fetch: (url: RequestInfo | URL, init?: RequestInit) => fetch(url, { ...init, headers }),
+        fetch: (url: RequestInfo | URL, init?: RequestInit) => fetch(url, { ...init, headers })
       },
       requestInit: {
-        headers,
-      },
-    });
+        headers
+      }
+    })
 
-    await transport.start();
+    await transport.start()
     return {
       success: true,
       transport,
       message: '成功连接到MCP SSE服务'
-    };
+    }
   } catch (error: any) {
     return {
       success: false,
       error: error.message || '连接MCP SSE服务失败',
       details: error
-    };
+    }
   }
 }
 
@@ -137,21 +140,21 @@ export async function connectToMcpSse(sseUrl: string) {
  */
 export async function testMcpSseConnection(sseUrl: string) {
   try {
-    const connection = await connectToMcpSse(sseUrl);
+    const connection = await connectToMcpSse(sseUrl)
 
     // 如果连接成功，立即关闭
     if (connection.success && connection.transport) {
-      await connection.transport.close();
+      await connection.transport.close()
     }
 
     return {
       success: connection.success,
       message: connection.success ? '连接测试成功' : connection.error
-    };
+    }
   } catch (error: any) {
     return {
       success: false,
       message: error.message || '连接测试失败'
-    };
+    }
   }
-} 
+}

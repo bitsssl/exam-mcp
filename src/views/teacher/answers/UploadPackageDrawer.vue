@@ -333,41 +333,50 @@
 <style scoped>
   .upload-package-dialog :deep(.el-dialog__body) {
     max-height: 78vh;
-    overflow-y: auto;
     padding: 10px 28px 4px;
+    overflow-y: auto;
   }
+
   .upload-steps {
     margin: 0 0 28px;
   }
+
   .upload-form .el-select {
     width: 100%;
   }
+
   .upload-mode {
     margin-bottom: 12px;
   }
+
   .folder-picker {
     display: flex;
-    align-items: center;
     flex-wrap: wrap;
     gap: 12px;
+    align-items: center;
     width: 100%;
   }
+
   .folder-name {
     color: var(--el-text-color-secondary);
   }
+
   .folder-input {
     display: none;
   }
+
   .upload-icon {
     font-size: 30px;
     color: var(--el-color-primary);
   }
+
   .drawer-footer {
     display: flex;
-    justify-content: flex-end;
     gap: 10px;
+    justify-content: flex-end;
   }
-  @media (max-width: 600px) {
+
+  @media (width <= 600px) {
     .upload-package-dialog :deep(.el-dialog__body) {
       padding: 8px 16px 2px;
     }

@@ -493,44 +493,44 @@
   .compare-header,
   .compare-toolbar,
   .compare-content {
+    background: #fff;
     border: 1px solid #e5e7eb;
     border-radius: 8px;
-    background: #ffffff;
-    box-shadow: 0 6px 18px rgba(15, 23, 42, 0.05);
+    box-shadow: 0 6px 18px rgb(15 23 42 / 5%);
   }
 
   .compare-header {
     display: flex;
+    gap: 16px;
     align-items: flex-start;
     justify-content: space-between;
-    gap: 16px;
     padding: 18px 20px;
   }
 
   .compare-eyebrow {
-    color: #2563eb;
     font-size: 13px;
     font-weight: 700;
+    color: #2563eb;
   }
 
   .compare-header h2 {
     margin: 4px 0;
-    color: #111827;
     font-size: 22px;
+    color: #111827;
   }
 
   .compare-header p {
     margin: 0;
-    color: #64748b;
     font-size: 13px;
+    color: #64748b;
   }
 
   .compare-toolbar {
     display: flex;
-    align-items: center;
     gap: 12px;
-    margin-top: 14px;
+    align-items: center;
     padding: 12px;
+    margin-top: 14px;
   }
 
   .compare-student-select {
@@ -543,30 +543,30 @@
     flex-wrap: wrap;
     gap: 8px;
     margin-left: auto;
-    color: #64748b;
     font-size: 13px;
+    color: #64748b;
   }
 
   .compare-summary span {
     padding: 4px 9px;
+    background: #f8fafc;
     border: 1px solid #e5e7eb;
     border-radius: 999px;
-    background: #f8fafc;
   }
 
   .compare-content {
-    margin-top: 14px;
     padding: 14px;
+    margin-top: 14px;
   }
 
   .compare-pager {
     display: flex;
+    gap: 10px;
     align-items: center;
     justify-content: flex-end;
-    gap: 10px;
     margin-bottom: 12px;
-    color: #64748b;
     font-size: 13px;
+    color: #64748b;
   }
 
   .compare-split {
@@ -581,49 +581,49 @@
 
   .compare-student-panel {
     min-width: 0;
+    overflow: hidden;
+    background: #fff;
     border: 1px solid #e5e7eb;
     border-radius: 8px;
-    background: #ffffff;
-    overflow: hidden;
   }
 
   .compare-student-head {
     display: flex;
+    gap: 12px;
     align-items: flex-start;
     justify-content: space-between;
-    gap: 12px;
     padding: 14px;
-    border-bottom: 1px solid #eef2f7;
     background: #fbfdff;
+    border-bottom: 1px solid #eef2f7;
   }
 
   .compare-student-no {
-    color: #111827;
     font-size: 18px;
     font-weight: 800;
+    color: #111827;
   }
 
   .compare-student-meta {
     margin-top: 3px;
-    color: #64748b;
     font-size: 12px;
+    color: #64748b;
   }
 
   .compare-student-badges {
     display: flex;
     flex-wrap: wrap;
-    justify-content: flex-end;
     gap: 6px;
-    color: #475569;
+    justify-content: flex-end;
     font-size: 12px;
     font-weight: 600;
+    color: #475569;
   }
 
   .compare-student-badges span {
     padding: 3px 8px;
+    background: #fff;
     border: 1px solid #dbe3ef;
     border-radius: 999px;
-    background: #ffffff;
   }
 
   .compare-question-list {
@@ -635,38 +635,38 @@
 
   .compare-question-item {
     padding: 12px;
+    background: #fbfdff;
     border: 1px solid #dbe3ef;
     border-radius: 8px;
-    background: #fbfdff;
   }
 
   .compare-question-item.is-empty {
-    border-color: #e5e7eb;
-    background: #f8fafc;
     color: #94a3b8;
+    background: #f8fafc;
+    border-color: #e5e7eb;
   }
 
   .compare-question-top,
   .compare-question-foot {
     display: flex;
+    gap: 8px;
     align-items: center;
     justify-content: space-between;
-    gap: 8px;
   }
 
   .question-tag {
     display: inline-block;
     padding: 2px 7px;
-    border-radius: 999px;
-    background: #eef2ff;
-    color: #3730a3;
     font-size: 12px;
     font-weight: 700;
+    color: #3730a3;
+    background: #eef2ff;
+    border-radius: 999px;
   }
 
   .compare-question-top strong {
-    color: #047857;
     font-size: 14px;
+    color: #047857;
   }
 
   .compare-question-title {
@@ -674,9 +674,9 @@
     min-height: 38px;
     margin-top: 8px;
     overflow: hidden;
-    color: #374151;
     font-size: 13px;
     line-height: 1.45;
+    color: #374151;
     -webkit-box-orient: vertical;
     -webkit-line-clamp: 2;
   }
@@ -691,9 +691,9 @@
   .compare-question-metrics span {
     min-width: 0;
     padding: 7px 8px;
+    background: #fff;
     border: 1px solid #e5e7eb;
     border-radius: 8px;
-    background: #ffffff;
   }
 
   .compare-question-metrics small,
@@ -705,31 +705,31 @@
   }
 
   .compare-question-metrics small {
-    color: #64748b;
     font-size: 11px;
+    color: #64748b;
   }
 
   .compare-question-metrics b {
     margin-top: 2px;
-    color: #111827;
     font-size: 13px;
+    color: #111827;
   }
 
   .compare-question-foot {
     margin-top: 10px;
-    color: #64748b;
     font-size: 12px;
+    color: #64748b;
   }
 
   .compare-standard-empty {
-    margin-top: 12px;
     padding: 14px;
-    border: 1px dashed #dbe3ef;
-    border-radius: 8px;
-    background: #ffffff;
+    margin-top: 12px;
+    font-size: 13px;
     color: #64748b;
     text-align: center;
-    font-size: 13px;
+    background: #fff;
+    border: 1px dashed #dbe3ef;
+    border-radius: 8px;
   }
 
   .compare-standard-list {
@@ -742,12 +742,12 @@
   .compare-standard-row {
     display: grid;
     grid-template-columns: minmax(150px, 1fr) 96px 96px auto;
-    align-items: center;
     gap: 8px;
+    align-items: center;
     padding: 10px;
+    background: #fff;
     border: 1px solid #e5e7eb;
     border-radius: 8px;
-    background: #ffffff;
   }
 
   .compare-standard-main {
@@ -755,16 +755,16 @@
   }
 
   .compare-standard-title {
-    color: #111827;
     font-size: 13px;
     font-weight: 700;
+    color: #111827;
   }
 
   .compare-standard-meta {
     margin-top: 3px;
     overflow: hidden;
-    color: #64748b;
     font-size: 12px;
+    color: #64748b;
     text-overflow: ellipsis;
     white-space: nowrap;
   }
@@ -772,9 +772,9 @@
   .compare-standard-score {
     min-width: 0;
     padding: 6px 8px;
+    background: #f8fafc;
     border: 1px solid #e2e8f0;
     border-radius: 8px;
-    background: #f8fafc;
   }
 
   .compare-standard-score small,
@@ -786,22 +786,22 @@
   }
 
   .compare-standard-score small {
-    color: #64748b;
     font-size: 11px;
+    color: #64748b;
   }
 
   .compare-standard-score b {
     margin-top: 2px;
-    color: #111827;
     font-size: 13px;
+    color: #111827;
   }
 
   .student-comment-button {
     min-width: 54px;
     padding: 4px 10px;
-    border-radius: 6px;
-    background: #eef6ff;
     font-weight: 600;
+    background: #eef6ff;
+    border-radius: 6px;
   }
 
   .peer-diff-positive {
@@ -822,23 +822,23 @@
 
   .student-comment-dialog-body {
     max-height: 48vh;
-    overflow: auto;
     padding: 14px;
-    border: 1px solid #e5e7eb;
-    border-radius: 8px;
-    background: #f8fafc;
-    color: #1f2937;
+    overflow: auto;
     font-size: 14px;
     line-height: 1.8;
-    white-space: pre-wrap;
+    color: #1f2937;
     word-break: break-word;
+    white-space: pre-wrap;
+    background: #f8fafc;
+    border: 1px solid #e5e7eb;
+    border-radius: 8px;
   }
 
-  @media (max-width: 900px) {
+  @media (width <= 900px) {
     .compare-header,
     .compare-toolbar {
-      align-items: stretch;
       flex-direction: column;
+      align-items: stretch;
     }
 
     .compare-summary {

@@ -79,7 +79,14 @@
     if (answerRoutes.has(String(currentRoute.name || ''))) {
       items = [
         { path: '/answers', meta: { title: '答卷管理' } },
-        { path: currentRoute.path, meta: { ...currentRoute.meta, title: currentRoute.name === 'teacher-package-detail' ? '试卷详情' : currentRoute.meta.title } }
+        {
+          path: currentRoute.path,
+          meta: {
+            ...currentRoute.meta,
+            title:
+              currentRoute.name === 'teacher-package-detail' ? '试卷详情' : currentRoute.meta.title
+          }
+        }
       ]
     }
 
@@ -106,12 +113,18 @@
       items = [
         { path: '/grading', meta: { title: '阅卷管理' } },
         { path: resultRoute.path, meta: { title: resultRoute.title } },
-        { path: currentRoute.path, meta: {
-          ...currentRoute.meta,
-          title: currentRoute.name === 'teacher-package-formal-student-detail'
-            ? '考生评阅详情'
-            : currentRoute.name === 'teacher-package-formal-completion' ? '评阅完成报告' : '结果详情'
-        } }
+        {
+          path: currentRoute.path,
+          meta: {
+            ...currentRoute.meta,
+            title:
+              currentRoute.name === 'teacher-package-formal-student-detail'
+                ? '考生评阅详情'
+                : currentRoute.name === 'teacher-package-formal-completion'
+                  ? '评阅完成报告'
+                  : '结果详情'
+          }
+        }
       ]
     }
 

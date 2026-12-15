@@ -5,17 +5,14 @@ import api from './index'
 import { apiPrefix } from './index'
 import type { ApiResponse } from '../types/marketplace'
 import type {
-    McpSecretInfo,
-    McpSecretStatistics,
-    McpAccessLog,
-    McpAuthConfig,
-    CreateSecretRequest,
-    UpdateSecretRequest,
-    GetSecretsResponse,
-    GetSecretStatisticsResponse,
-    GetAccessLogsResponse,
-    CreateSecretResponse,
-    GetAccessLogsParams
+  McpSecretInfo,
+  McpAuthConfig,
+  CreateSecretRequest,
+  UpdateSecretRequest,
+  GetSecretsResponse,
+  GetSecretStatisticsResponse,
+  GetAccessLogsResponse,
+  CreateSecretResponse
 } from '../types/mcp-auth'
 import { Page } from '@/types/page'
 
@@ -25,11 +22,11 @@ import { Page } from '@/types/page'
  * @param data - 密钥创建数据
  */
 export async function createSecret(
-    serviceId: number,
-    data: CreateSecretRequest
+  serviceId: number,
+  data: CreateSecretRequest
 ): Promise<ApiResponse<CreateSecretResponse>> {
-    const response = await api.post(`${apiPrefix}/mcp-auth/services/${serviceId}/secrets`, data)
-    return response.data
+  const response = await api.post(`${apiPrefix}/mcp-auth/services/${serviceId}/secrets`, data)
+  return response.data
 }
 
 /**
@@ -37,8 +34,8 @@ export async function createSecret(
  * @param serviceId - 服务ID
  */
 export async function getSecrets(serviceId: number): Promise<ApiResponse<GetSecretsResponse>> {
-    const response = await api.get(`${apiPrefix}/mcp-auth/services/${serviceId}/secrets`)
-    return response.data
+  const response = await api.get(`${apiPrefix}/mcp-auth/services/${serviceId}/secrets`)
+  return response.data
 }
 
 /**
@@ -47,11 +44,11 @@ export async function getSecrets(serviceId: number): Promise<ApiResponse<GetSecr
  * @param data - 更新数据
  */
 export async function updateSecret(
-    secretId: number,
-    data: UpdateSecretRequest
+  secretId: number,
+  data: UpdateSecretRequest
 ): Promise<ApiResponse<McpSecretInfo>> {
-    const response = await api.put(`${apiPrefix}/mcp-auth/secrets/${secretId}`, data)
-    return response.data
+  const response = await api.put(`${apiPrefix}/mcp-auth/secrets/${secretId}`, data)
+  return response.data
 }
 
 /**
@@ -59,8 +56,8 @@ export async function updateSecret(
  * @param secretId - 密钥ID
  */
 export async function deleteSecret(secretId: number): Promise<ApiResponse<{ message: string }>> {
-    const response = await api.delete(`${apiPrefix}/mcp-auth/secrets/${secretId}`)
-    return response.data
+  const response = await api.delete(`${apiPrefix}/mcp-auth/secrets/${secretId}`)
+  return response.data
 }
 
 /**
@@ -69,13 +66,13 @@ export async function deleteSecret(secretId: number): Promise<ApiResponse<{ mess
  * @param days - 统计天数，默认30天
  */
 export async function getSecretStatistics(
-    secretId: number,
-    days: number = 30
+  secretId: number,
+  days: number = 30
 ): Promise<ApiResponse<GetSecretStatisticsResponse>> {
-    const response = await api.get(`${apiPrefix}/mcp-auth/secrets/${secretId}/statistics`, {
-        params: { days }
-    })
-    return response.data
+  const response = await api.get(`${apiPrefix}/mcp-auth/secrets/${secretId}/statistics`, {
+    params: { days }
+  })
+  return response.data
 }
 
 /**
@@ -83,8 +80,8 @@ export async function getSecretStatistics(
  * @param secretId - 密钥ID
  */
 export async function getSecretInfo(serviceId: number): Promise<ApiResponse<McpSecretInfo>> {
-    const response = await api.get(`${apiPrefix}/mcp-auth/services/${serviceId}/secrets-info`)
-    return response.data
+  const response = await api.get(`${apiPrefix}/mcp-auth/services/${serviceId}/secrets-info`)
+  return response.data
 }
 
 /**
@@ -93,13 +90,11 @@ export async function getSecretInfo(serviceId: number): Promise<ApiResponse<McpS
  * @param params - 查询参数
  */
 export async function getAccessLogs(
-    serviceId: number,
-    params: Page
+  serviceId: number,
+  params: Page
 ): Promise<ApiResponse<GetAccessLogsResponse>> {
-    const response = await api.post(`${apiPrefix}/mcp-auth/services/${serviceId}/access-logs`,
-        params
-    )
-    return response.data
+  const response = await api.post(`${apiPrefix}/mcp-auth/services/${serviceId}/access-logs`, params)
+  return response.data
 }
 
 /**
@@ -107,8 +102,8 @@ export async function getAccessLogs(
  * @param serviceId - 服务ID
  */
 export async function getAuthConfig(serviceId: number): Promise<ApiResponse<McpAuthConfig>> {
-    const response = await api.get(`${apiPrefix}/mcp-auth/services/${serviceId}/auth-config`)
-    return response.data
+  const response = await api.get(`${apiPrefix}/mcp-auth/services/${serviceId}/auth-config`)
+  return response.data
 }
 
 /**
@@ -117,24 +112,24 @@ export async function getAuthConfig(serviceId: number): Promise<ApiResponse<McpA
  * @param data - 配置数据
  */
 export async function updateAuthConfig(
-    serviceId: number,
-    data: Partial<McpAuthConfig>
+  serviceId: number,
+  data: Partial<McpAuthConfig>
 ): Promise<ApiResponse<McpAuthConfig>> {
-    const response = await api.put(`${apiPrefix}/mcp-auth/services/${serviceId}/auth-config`, data)
-    return response.data
+  const response = await api.put(`${apiPrefix}/mcp-auth/services/${serviceId}/auth-config`, data)
+  return response.data
 }
 
 // 为了兼容性，导出一个包含所有方法的对象
 export const mcpAuthApi = {
-    createSecret,
-    getSecrets,
-    updateSecret,
-    deleteSecret,
-    getSecretStatistics,
-    getAccessLogs,
-    getAuthConfig,
-    updateAuthConfig,
-    getSecretInfo
+  createSecret,
+  getSecrets,
+  updateSecret,
+  deleteSecret,
+  getSecretStatistics,
+  getAccessLogs,
+  getAuthConfig,
+  updateAuthConfig,
+  getSecretInfo
 }
 
-export default mcpAuthApi 
+export default mcpAuthApi

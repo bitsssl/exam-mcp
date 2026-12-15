@@ -346,11 +346,6 @@
     )
   }
 
-  const goToFirstPackage = () => {
-    const item = packages.value[0]
-    if (item) goToPackageDetail(item)
-  }
-
   const goToStandards = () => {
     router.push({
       name: 'teacher-grading-standards',
@@ -699,16 +694,16 @@
   .exam-detail-page {
     min-height: 100%;
     padding: 28px 32px 40px;
-    color: #1f2937;
     font-family: 'Source Han Sans SC', 'Noto Sans CJK SC', 'Microsoft YaHei', sans-serif;
+    color: #1f2937;
     background: #f7f9fc;
   }
 
   .page-header {
     display: flex;
+    gap: 24px;
     align-items: center;
     justify-content: space-between;
-    gap: 24px;
     margin-bottom: 24px;
   }
 
@@ -716,30 +711,31 @@
     display: flex;
     gap: 10px;
     align-items: center;
-    color: #7b8798;
     font-size: 13px;
+    color: #7b8798;
   }
 
   .breadcrumb-separator {
     color: #b6c0cf;
   }
+
   .page-heading h1 {
     margin: 8px 0 0;
-    color: #172b4d;
     font-size: 26px;
     font-weight: 650;
+    color: #172b4d;
   }
 
   .header-actions {
     display: flex;
-    align-items: center;
     gap: 12px;
+    align-items: center;
   }
 
   .add-package-btn {
     height: 40px;
-    border-radius: 9px;
     font-weight: 500;
+    border-radius: 9px;
   }
 
   .exam-search {
@@ -760,184 +756,212 @@
 
   .workflow-panel,
   .packages-section {
+    background: #fff;
     border: 1px solid #e7ecf3;
     border-radius: 14px;
-    background: #fff;
-    box-shadow: 0 4px 16px rgba(31, 54, 88, 0.045);
+    box-shadow: 0 4px 16px rgb(31 54 88 / 4.5%);
   }
 
   .workflow-panel {
     padding: 26px 32px 22px;
     margin-bottom: 24px;
   }
+
   .workflow-steps {
     display: flex;
     align-items: center;
     max-width: 920px;
     margin: 0 auto;
   }
+
   .workflow-step {
     display: flex;
-    align-items: center;
     gap: 12px;
+    align-items: center;
     white-space: nowrap;
   }
+
   .step-number {
     display: flex;
-    width: 34px;
-    height: 34px;
     align-items: center;
     justify-content: center;
-    border-radius: 50%;
-    border: 1px solid #d7dee8;
-    color: #8b97a8;
-    background: #f7f8fa;
+    width: 34px;
+    height: 34px;
     font-size: 15px;
     font-weight: 650;
+    color: #8b97a8;
+    background: #f7f8fa;
+    border: 1px solid #d7dee8;
+    border-radius: 50%;
   }
+
   .step-label {
-    color: #8792a2;
     font-size: 15px;
     font-weight: 550;
+    color: #8792a2;
   }
+
   /* 状态流仅灰/蓝两色：未达到=灰（is-pending），处于或已完成=蓝（is-available），三个步骤均可点击回退 */
   .workflow-step.is-available {
     cursor: pointer;
     transition: transform 0.15s ease;
   }
+
   .workflow-step.is-available:hover {
     transform: translateY(-2px);
   }
+
   .workflow-step.is-available .step-number {
-    border-color: #3478e5;
     color: #fff;
     background: #3478e5;
-    box-shadow: 0 3px 8px rgba(52, 120, 229, 0.2);
+    border-color: #3478e5;
+    box-shadow: 0 3px 8px rgb(52 120 229 / 20%);
   }
+
   .workflow-step.is-available .step-label {
     color: #2366cb;
   }
+
   .workflow-step.is-pending {
     cursor: not-allowed;
   }
+
   .workflow-step.is-locked .step-number {
-    border-color: #edf0f4;
     color: #b7c0cc;
     background: #f5f6f8;
+    border-color: #edf0f4;
   }
+
   .workflow-step.is-locked .step-label {
     color: #b0b8c4;
   }
+
   .step-connector {
     flex: 1;
-    height: 2px;
     min-width: 48px;
+    height: 2px;
     margin: 0 18px;
     background: #e8ecf2;
   }
+
   .step-connector.is-active {
     background: #9fc2f5;
   }
+
   .workflow-footer {
     display: flex;
+    gap: 20px;
     align-items: center;
     justify-content: space-between;
-    gap: 20px;
-    margin-top: 22px;
     padding-top: 18px;
+    margin-top: 22px;
     border-top: 1px solid #f0f2f5;
   }
+
   .workflow-footer p {
     margin: 0;
-    color: #748197;
     font-size: 14px;
+    color: #748197;
   }
+
   .footer-actions {
     display: flex;
     gap: 10px;
   }
+
   .footer-secondary {
     min-height: 42px;
     padding: 0 22px;
-    border-radius: 9px;
     font-weight: 550;
-    border-color: #94a3b8;
     color: #475569;
+    border-color: #94a3b8;
+    border-radius: 9px;
   }
+
   .primary-action {
     min-height: 42px;
     padding: 0 22px;
-    border-radius: 9px;
     font-weight: 550;
+    border-radius: 9px;
   }
 
   .scoring-entry-dialog :deep(.el-dialog__body) {
     padding: 12px 20px 20px;
   }
+
   .scoring-entry-empty {
     padding: 20px 0;
   }
+
   .scoring-entry-list {
     display: flex;
     flex-direction: column;
     gap: 10px;
     max-height: 460px;
-    overflow-y: auto;
     padding-right: 4px;
+    overflow-y: auto;
   }
+
   .scoring-entry-item {
     display: flex;
     align-items: center;
     justify-content: space-between;
     padding: 14px 18px;
+    cursor: pointer;
+    background: #fff;
     border: 1px solid #e5eaf1;
     border-radius: 10px;
-    background: #fff;
-    cursor: pointer;
     transition:
       border-color 0.15s,
       box-shadow 0.15s;
   }
+
   .scoring-entry-item:hover {
     border-color: #8bb6f1;
-    box-shadow: 0 4px 12px rgba(48, 104, 180, 0.08);
+    box-shadow: 0 4px 12px rgb(48 104 180 / 8%);
   }
+
   .scoring-entry-main {
     display: flex;
     flex-direction: column;
     gap: 4px;
   }
+
   .scoring-entry-name {
-    color: #111827;
     font-size: 15px;
     font-weight: 600;
+    color: #111827;
   }
+
   .scoring-entry-meta {
-    color: #94a3b8;
     font-size: 12px;
+    color: #94a3b8;
   }
 
   .packages-section {
     min-height: 420px;
     padding: 26px 28px 30px;
   }
+
   .section-heading {
     display: flex;
+    gap: 20px;
     align-items: center;
     justify-content: space-between;
-    gap: 20px;
     margin-bottom: 24px;
   }
+
   .section-heading h2 {
     margin: 0 0 6px;
-    color: #1b2b45;
     font-size: 20px;
     font-weight: 650;
+    color: #1b2b45;
   }
+
   .section-heading p {
     margin: 0;
-    color: #7c8798;
     font-size: 14px;
+    color: #7c8798;
   }
 
   .package-grid {
@@ -951,11 +975,11 @@
     position: relative;
     min-height: 190px;
     padding: 24px 24px 66px;
+    cursor: pointer;
+    background: #fff;
     border: 1px solid #e5eaf1;
     border-radius: 12px;
-    background: #ffffff;
-    box-shadow: 0 3px 12px rgba(15, 35, 65, 0.04);
-    cursor: pointer;
+    box-shadow: 0 3px 12px rgb(15 35 65 / 4%);
     transition:
       border-color 0.18s ease,
       box-shadow 0.18s ease;
@@ -963,7 +987,7 @@
 
   .package-card:hover {
     border-color: #8bb6f1;
-    box-shadow: 0 8px 22px rgba(48, 104, 180, 0.1);
+    box-shadow: 0 8px 22px rgb(48 104 180 / 10%);
   }
 
   .package-card-header {
@@ -977,27 +1001,27 @@
     display: inline-flex;
     max-width: 100%;
     padding: 6px 12px;
-    border-radius: 7px;
-    background: #eff6ff;
-    color: #2563eb;
     font-size: 14px;
     font-weight: 600;
+    color: #2563eb;
+    background: #eff6ff;
+    border-radius: 7px;
   }
 
   .package-name {
     margin-bottom: 16px;
-    color: #111827;
     font-size: 20px;
     font-weight: 600;
     line-height: 1.35;
+    color: #111827;
     overflow-wrap: anywhere;
   }
 
   .package-meta,
   .package-file {
     margin-bottom: 10px;
-    color: #64748b;
     font-size: 14px;
+    color: #64748b;
   }
 
   .package-actions {
@@ -1005,11 +1029,12 @@
     right: 12px;
     bottom: 12px;
     display: flex;
-    align-items: center;
     gap: 8px;
+    align-items: center;
+    visibility: visible;
+
     /* 操作按钮常驻显示，不再依赖悬浮 */
     opacity: 1;
-    visibility: visible;
   }
 
   .empty-state {
@@ -1027,76 +1052,84 @@
 
   .folder-name {
     margin-left: 10px;
-    color: #606266;
     font-size: 13px;
+    color: #606266;
   }
 
   .upload-tip {
-    color: #909399;
     font-size: 12px;
     line-height: 1.6;
+    color: #909399;
   }
 
   .dialog-footer {
     display: flex;
-    justify-content: flex-end;
     gap: 8px;
+    justify-content: flex-end;
   }
 
   :deep(.package-dialog) {
-    max-height: 86vh;
     display: flex;
     flex-direction: column;
+    max-height: 86vh;
     margin-top: 7vh;
   }
 
   :deep(.package-dialog .el-dialog__body) {
-    overflow-y: auto;
     padding-bottom: 8px;
+    overflow-y: auto;
   }
 
-  @media (max-width: 1100px) {
+  @media (width <= 1100px) {
     .package-grid {
       grid-template-columns: repeat(2, minmax(0, 1fr));
     }
   }
 
-  @media (max-width: 760px) {
+  @media (width <= 760px) {
     .exam-detail-page {
       padding: 20px 14px 28px;
     }
+
     .page-header,
     .workflow-footer,
     .section-heading {
       flex-direction: column;
       align-items: stretch;
     }
+
     .header-actions {
       width: 100%;
     }
+
     .exam-search {
       width: 100%;
     }
+
     .workflow-panel {
       padding: 20px 16px;
     }
+
     .workflow-steps {
-      align-items: flex-start;
       flex-direction: column;
       gap: 12px;
+      align-items: flex-start;
     }
+
     .step-connector {
       width: 2px;
-      height: 18px;
       min-width: 0;
+      height: 18px;
       margin: 0 16px;
     }
+
     .package-grid {
       grid-template-columns: 1fr;
     }
+
     .package-actions {
-      opacity: 1;
       visibility: visible;
+      opacity: 1;
     }
   }
 </style>

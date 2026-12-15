@@ -54,7 +54,20 @@
 </script>
 
 <style scoped>
-  .grading-results-page { min-height: 100%; padding: 24px; }
-  .results-empty-state { display: grid; min-height: 360px; place-items: center; }
-  @media (max-width: 768px) { .grading-results-page { padding: 12px; } }
+  .grading-results-page {
+    min-height: 100%;
+    padding: 24px;
+  }
+
+  .results-empty-state {
+    display: grid;
+    place-items: center;
+    min-height: 360px;
+  }
+
+  @media (width <= 768px) {
+    .grading-results-page {
+      padding: 12px;
+    }
+  }
 </style>

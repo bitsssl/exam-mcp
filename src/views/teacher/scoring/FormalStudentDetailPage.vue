@@ -356,7 +356,6 @@
   import { getAssignmentFileRows, getAssignmentTextRowsForQuestion } from '@/utils/assignment-files'
   import { findStandardPaperStructure, loadLatestStandardStructure } from '@/utils/paper-structure'
   import { openStudentAnswerFolder } from '@/api/teacher-scoring'
-  import { splitCommentHint, type CommentSegment } from '@/utils/comment-hint'
   import { fetchScoringContextNames } from '@/utils/scoring-context'
   import {
     buildFormalTopics,
@@ -493,9 +492,6 @@
       summary.value.gradedCount >= summary.value.questionCount &&
       totalScore.value === 0
   )
-
-  const commentSegments = (comments?: string[]): CommentSegment[] =>
-    splitCommentHint((comments || []).join('\n'))
 
   const questionScoreText = (grade?: { score: number | null; maxScore: number | null }) =>
     !grade || grade.score === null
@@ -671,38 +667,39 @@
 
 <style scoped>
   .formal-student-detail-page {
+    box-sizing: border-box;
     min-height: 100vh;
     padding: 24px;
-    box-sizing: border-box;
     background: #f4f6f9;
   }
 
   .formal-student-detail-panel {
+    box-sizing: border-box;
     min-height: calc(100vh - 48px);
     padding: 26px 30px 34px;
-    box-sizing: border-box;
-    border-radius: 12px;
     background: #fff;
+    border-radius: 12px;
   }
 
   .header-context-scope {
-    color: inherit;
     font-size: inherit;
     font-weight: inherit;
+    color: inherit;
   }
+
   .detail-page-header {
     display: flex;
+    gap: 16px;
     align-items: center;
     justify-content: space-between;
-    gap: 16px;
     padding-bottom: 18px;
     border-bottom: 1px solid #e5e7eb;
   }
 
   .detail-page-header h1 {
     margin: 0;
-    color: #1f2937;
     font-size: 22px;
+    color: #1f2937;
   }
 
   .detail-page-content {
@@ -711,9 +708,9 @@
 
   .student-header {
     display: flex;
+    gap: 12px;
     align-items: center;
     justify-content: space-between;
-    gap: 12px;
     margin-bottom: 12px;
   }
 
@@ -721,24 +718,24 @@
     display: flex;
     flex-wrap: wrap;
     align-items: center;
-    color: #111827;
     font-size: 18px;
+    color: #111827;
   }
 
   .student-title .score-text {
     margin-left: 8px;
-    color: #dc2626;
     font-weight: 600;
+    color: #dc2626;
   }
 
   .meta-text {
     display: flex;
     flex-wrap: wrap;
-    align-items: center;
     gap: 8px;
+    align-items: center;
     margin-top: 4px;
-    color: #606266;
     font-size: 14px;
+    color: #606266;
   }
 
   .blank-paper-collapse {
@@ -751,9 +748,9 @@
   .blank-paper-collapse :deep(.el-collapse-item) {
     margin-bottom: 12px;
     overflow: hidden;
+    background: #fff;
     border: 1px solid #dbe3ef;
     border-radius: 10px;
-    background: #fff;
   }
 
   .blank-paper-collapse :deep(.el-collapse-item:last-child) {
@@ -775,13 +772,13 @@
   }
 
   .blank-paper-collapse .section-title {
-    overflow: hidden;
     flex: 1;
     margin: 0 14px;
-    color: var(--el-text-color-secondary);
+    overflow: hidden;
     font-size: 15px;
-    white-space: nowrap;
+    color: var(--el-text-color-secondary);
     text-overflow: ellipsis;
+    white-space: nowrap;
   }
 
   .collapse-question-content {
@@ -794,8 +791,8 @@
   }
 
   .question-card {
-    margin: 12px 0;
     padding: 14px 0;
+    margin: 12px 0;
   }
 
   /* 分隔线只出现在相邻小题之间，大题框底部保持干净。 */
@@ -806,42 +803,42 @@
 
   .question-head {
     display: flex;
-    align-items: flex-start;
     gap: 10px;
+    align-items: flex-start;
     line-height: 1.6;
   }
 
   .question-head .question-text {
     flex: 1;
     min-width: 0;
-    color: #111827;
-    font-weight: 400;
     font-size: 16px;
-    white-space: pre-wrap;
+    font-weight: 400;
+    color: #111827;
     overflow-wrap: anywhere;
+    white-space: pre-wrap;
   }
 
   .question-head-actions {
     display: inline-flex;
-    align-items: center;
     flex: 0 0 auto;
     gap: 8px;
+    align-items: center;
     margin-left: auto;
   }
 
   .question-no {
     flex: 0 0 auto;
-    color: var(--el-color-primary);
-    font-weight: 600;
     font-size: 15px;
+    font-weight: 600;
+    color: var(--el-color-primary);
   }
 
   .steps {
     margin: 10px 0 0 38px;
-    color: var(--el-text-color-secondary);
     font-size: 15px;
-    white-space: pre-wrap;
     line-height: 1.7;
+    color: var(--el-text-color-secondary);
+    white-space: pre-wrap;
   }
 
   .steps span {
@@ -856,21 +853,22 @@
   }
 
   .answer-panel {
-    margin-top: 14px;
     padding: 10px 0 0;
+    margin-top: 14px;
     border-top: 0;
   }
 
   .answer-label {
     margin-bottom: 6px;
-    color: #374151;
     font-size: 15px;
     font-weight: 600;
+    color: #374151;
   }
 
   /* 保留表格分隔线，去掉答案抽取区域的多层外框。 */
   .answer-panel :deep(.el-table) {
     --el-table-border-color: #eef2f7;
+
     border: 0;
     border-radius: 0;
   }
@@ -880,10 +878,10 @@
   }
 
   .answer-panel :deep(.el-table__header-wrapper th.el-table__cell) {
-    background: #f8fafc;
-    color: #111827;
     font-size: 14px;
     font-weight: 700;
+    color: #111827;
+    background: #f8fafc;
   }
 
   .answer-panel :deep(.el-table__body-wrapper td.el-table__cell),
@@ -900,36 +898,39 @@
     flex-direction: column;
     gap: 6px;
     margin-top: 8px;
-    color: #606266;
     font-size: 14px;
     line-height: 1.5;
+    color: #606266;
     white-space: pre-wrap;
   }
 
   /* 评阅：分数 加大加粗；评语独占一行放在其下方 */
   .sub-score-summary .score-line {
-    color: #dc2626;
-    font-weight: 700;
     font-size: 18px;
+    font-weight: 700;
+    color: #dc2626;
   }
 
   .sub-score-summary.sub-score-note .score-line {
-    color: #909399;
     font-weight: 400;
+    color: #909399;
   }
 
   .comment-hint {
     color: #dc2626;
   }
+
   .answer-folder-line {
     color: #606266;
   }
+
   .answer-folder-link {
     color: var(--el-color-primary);
-    cursor: pointer;
     text-decoration: none;
     overflow-wrap: anywhere;
+    cursor: pointer;
   }
+
   .answer-folder-link:hover {
     color: var(--el-color-primary);
     text-decoration: underline;
@@ -937,8 +938,8 @@
 
   /* 评语是重点：加粗、加大字号并加深颜色 */
   .sub-score-summary strong {
-    color: #1f2937;
     font-size: 16px;
+    color: #1f2937;
   }
 
   /* 考生文本答案：去掉表格，统一为一个大框，"答案内容说明"前置 */
@@ -947,9 +948,9 @@
     flex-direction: column;
     gap: 8px;
     padding: 12px 14px;
+    background: #f8fafc;
     border: 1px solid #d9e2ec;
     border-radius: 8px;
-    background: #f8fafc;
   }
 
   .answer-text-line {
@@ -959,38 +960,41 @@
   }
 
   .answer-text-desc {
-    color: #354861;
-    font-weight: 600;
     margin-right: 8px;
+    font-weight: 600;
+    color: #354861;
   }
 
   .answer-text-content {
-    white-space: pre-wrap;
     overflow-wrap: anywhere;
+    white-space: pre-wrap;
   }
 
   .answer-text-source {
-    color: #8b97a8;
     font-size: 12px;
+    color: #8b97a8;
   }
 
   /* 数据库卷等逐题作答文本的纯文本展示：保留换行 */
   .answer-text-plain {
-    white-space: pre-wrap;
     overflow-wrap: anywhere;
+    white-space: pre-wrap;
   }
 
-  @media (max-width: 640px) {
+  @media (width <= 640px) {
     .formal-student-detail-page {
       padding: 12px;
     }
+
     .formal-student-detail-panel {
       padding: 20px 16px;
     }
+
     .detail-page-header {
-      align-items: flex-start;
       flex-direction: column;
+      align-items: flex-start;
     }
+
     .question-head {
       flex-direction: column;
     }

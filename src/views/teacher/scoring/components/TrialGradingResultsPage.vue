@@ -56,11 +56,11 @@
                   @click="currentIndex -= 1"
                   >上一位考生</el-button
                 >
-                <span>{{ currentIndex + 1 }} / {{ rows.length }} 位</span>
+                <span>{{ currentIndex + 1 }} / {{ studentRows.length }} 位</span>
                 <el-button
                   size="small"
                   :icon="ArrowRight"
-                  :disabled="currentIndex >= rows.length - 1"
+                  :disabled="currentIndex >= studentRows.length - 1"
                   @click="currentIndex += 1"
                   >下一位考生</el-button
                 >
@@ -281,7 +281,8 @@
       }
     })
   })
-  const rows = computed(() => {
+  // 按考生聚合后的行集，与同名 prop（原始行）区分，避免 vue/no-dupe-keys
+  const studentRows = computed(() => {
     const students = new Map<string, Array<Record<string, any>>>()
     questionRows.value.forEach((row) => {
       const studentNo = String(row.student_no || '未标识考生')
@@ -289,7 +290,7 @@
     })
     return [...students.entries()].map(([student_no, questions]) => ({ student_no, questions }))
   })
-  const currentStudent = computed(() => rows.value[currentIndex.value])
+  const currentStudent = computed(() => studentRows.value[currentIndex.value])
   const currentQuestion = computed(() => currentStudent.value?.questions[questionIndex.value])
   watch(currentIndex, () => {
     questionIndex.value = 0
@@ -819,7 +820,7 @@
         spacing: { after: 360 },
         children: [
           new TextRun({
-            text: `试阅份数：${rows.value.length}　　试阅题目：${questionLabels || '无'}`,
+            text: `试阅份数：${studentRows.value.length}\u3000\u3000试阅题目：${questionLabels || '无'}`,
             font: 'Microsoft YaHei',
             size: 21
           })
@@ -911,18 +912,20 @@
 
 <style scoped>
   .temporary-trial-page {
+    box-sizing: border-box;
     width: 100%;
     min-height: 100vh;
     padding: 28px 32px;
-    box-sizing: border-box;
     background: #f4f6f9;
   }
+
   .trial-result-card {
+    box-sizing: border-box;
     width: 100%;
     min-height: calc(100vh - 56px);
     margin: 0;
-    box-sizing: border-box;
   }
+
   .page-heading,
   .heading-actions,
   .result-overview,
@@ -931,48 +934,58 @@
     display: flex;
     align-items: center;
   }
+
   .page-heading,
   .result-overview {
-    justify-content: space-between;
     gap: 20px;
+    justify-content: space-between;
   }
+
   .page-heading h1 {
     margin: 0;
     font-size: 22px;
     color: var(--el-text-color-primary);
   }
+
   .header-context-scope {
-    color: inherit;
     font-size: inherit;
     font-weight: inherit;
+    color: inherit;
   }
+
   .page-heading p {
     margin: 7px 0 0;
     color: var(--el-text-color-secondary);
   }
+
   .heading-actions,
   .question-info {
-    gap: 10px;
     flex-wrap: wrap;
+    gap: 10px;
   }
+
   .top-average-stat {
     min-width: 108px;
     margin-right: 2px;
     text-align: right;
   }
+
   .top-average-stat :deep(.el-statistic__head) {
     margin-bottom: 2px;
-    color: var(--el-text-color-secondary);
     font-size: 12px;
+    color: var(--el-text-color-secondary);
   }
+
   .top-average-stat :deep(.el-statistic__content) {
-    color: var(--el-color-primary);
     font-size: 18px;
     font-weight: 700;
+    color: var(--el-color-primary);
   }
+
   .export-excel-button {
     margin-left: 12px;
   }
+
   /* 得分面板在左（大），题目面板在右（小），比例不变 */
   .trial-split-layout {
     display: grid;
@@ -980,220 +993,265 @@
     gap: 20px;
     align-items: stretch;
   }
+
   .question-panel,
   .score-panel {
+    box-sizing: border-box;
     min-width: 0;
     padding: 22px;
+    background: var(--el-bg-color);
     border: 1px solid var(--el-border-color-lighter);
     border-radius: 12px;
-    background: var(--el-bg-color);
-    box-sizing: border-box;
   }
+
   .question-panel {
     background: linear-gradient(145deg, var(--el-bg-color) 0%, var(--el-fill-color-lighter) 100%);
   }
+
   .score-panel {
-    box-shadow: 0 8px 24px rgba(31, 56, 88, 0.06);
+    box-shadow: 0 8px 24px rgb(31 56 88 / 6%);
   }
+
   .panel-heading {
     display: flex;
+    gap: 16px;
     align-items: flex-start;
     justify-content: space-between;
-    gap: 16px;
     padding-bottom: 18px;
     border-bottom: 1px solid var(--el-border-color-lighter);
   }
+
   .panel-heading h2 {
     margin: 5px 0 0;
-    color: var(--el-text-color-primary);
     font-size: 19px;
     line-height: 1.35;
+    color: var(--el-text-color-primary);
   }
+
   .panel-eyebrow {
-    color: var(--el-text-color-secondary);
     font-size: 12px;
+    color: var(--el-text-color-secondary);
     letter-spacing: 0.04em;
   }
+
   .question-body {
     padding-top: 18px;
   }
+
   .question-block + .question-block {
     margin-top: 18px;
   }
+
   .block-label {
     margin-bottom: 8px;
-    color: var(--el-text-color-secondary);
     font-size: 13px;
     font-weight: 600;
+    color: var(--el-text-color-secondary);
   }
+
   .question-block:first-child .block-label,
   .standard-block .block-label {
-    color: var(--el-text-color-primary);
     font-size: 17px;
     font-weight: 800;
-  }
-  .question-text,
-  .answer-text {
-    white-space: pre-wrap;
-    word-break: break-word;
-    line-height: 1.8;
     color: var(--el-text-color-primary);
   }
+
+  .question-text,
+  .answer-text {
+    line-height: 1.8;
+    color: var(--el-text-color-primary);
+    word-break: break-word;
+    white-space: pre-wrap;
+  }
+
   .question-text {
     font-size: 16px;
   }
+
   .answer-text {
     padding: 14px 16px;
-    border-radius: 8px;
-    background: rgba(64, 158, 255, 0.06);
     color: var(--el-text-color-regular);
+    background: rgb(64 158 255 / 6%);
+    border-radius: 8px;
   }
+
   .answer-files-block {
     margin-top: 22px;
   }
+
   .answer-files-block .block-label {
-    color: var(--el-text-color-primary);
     font-size: 16px;
     font-weight: 700;
+    color: var(--el-text-color-primary);
   }
+
   /* 答案结果文本与答案结果文件的标题样式保持一致 */
   .answer-block .block-label {
-    color: var(--el-text-color-primary);
     font-size: 16px;
     font-weight: 700;
+    color: var(--el-text-color-primary);
   }
+
   .answer-block {
     margin-top: 22px;
   }
+
   .answer-file-list {
     display: flex;
     flex-direction: column;
     gap: 6px;
     padding: 12px 16px;
-    border-left: 3px solid var(--el-color-primary);
-    border-radius: 4px;
-    background: var(--el-color-primary-light-9);
-    color: var(--el-text-color-primary);
     font-size: 16px;
     font-weight: 700;
     line-height: 1.7;
+    color: var(--el-text-color-primary);
+    background: var(--el-color-primary-light-9);
+    border-left: 3px solid var(--el-color-primary);
+    border-radius: 4px;
   }
+
   .answer-file-item {
     overflow-wrap: anywhere;
   }
+
   .answer-file-empty {
     padding: 10px 16px;
-    border-left: 3px solid var(--el-border-color);
-    border-radius: 4px;
-    background: var(--el-fill-color-lighter);
-    color: var(--el-text-color-secondary);
     font-size: 15px;
     line-height: 1.7;
+    color: var(--el-text-color-secondary);
+    background: var(--el-fill-color-lighter);
+    border-left: 3px solid var(--el-border-color);
+    border-radius: 4px;
   }
+
   .standard-block {
     margin-top: 22px;
   }
+
   .standard-text {
-    white-space: pre-wrap;
-    word-break: break-word;
     line-height: 1.8;
     color: var(--el-text-color-regular);
+    word-break: break-word;
+    white-space: pre-wrap;
   }
+
   .student-navigation {
-    justify-content: flex-end;
-    gap: 8px;
-    margin: 0;
     flex-wrap: wrap;
+    gap: 8px;
+    justify-content: flex-end;
+    margin: 0;
   }
+
   .student-navigation-top {
     flex: 0 0 auto;
   }
+
   .question-navigation {
     display: flex;
-    align-items: center;
-    gap: 8px;
     flex-wrap: wrap;
+    gap: 8px;
+    align-items: center;
     padding: 14px 0;
     color: var(--el-text-color-secondary);
   }
+
   .student-navigation span {
     min-width: 80px;
-    text-align: center;
     color: var(--el-text-color-secondary);
+    text-align: center;
   }
+
   .score-details {
     margin: 20px 0 16px;
   }
+
   .score-line,
   .comment-line {
     display: flex;
-    align-items: flex-start;
     gap: 18px;
+    align-items: flex-start;
   }
+
   .comment-line {
     margin-top: 28px;
   }
+
   .score-label {
     flex: 0 0 48px;
-    color: #1f2937;
     font-size: 15px;
     font-weight: 700;
     line-height: 1.7;
+    color: #1f2937;
   }
+
   .score-line .score-value {
     line-height: 1.7;
   }
+
   .comment-line .comment-text {
     flex: 1;
     min-width: 0;
   }
+
   .score-value {
-    color: var(--el-color-primary);
     font-size: 20px;
+    color: var(--el-color-primary);
   }
+
   .comment-text {
-    white-space: pre-wrap;
     line-height: 1.7;
+    white-space: pre-wrap;
   }
+
   .result-error {
     margin-top: 12px;
   }
-  @media (max-width: 1100px) {
+
+  @media (width <= 1100px) {
     .trial-split-layout {
       grid-template-columns: minmax(360px, 1.1fr) minmax(280px, 0.9fr);
     }
   }
-  @media (max-width: 860px) {
+
+  @media (width <= 860px) {
     .trial-split-layout {
       grid-template-columns: 1fr;
     }
+
     .score-panel {
       order: 2;
     }
   }
-  @media (max-width: 760px) {
+
+  @media (width <= 760px) {
     .temporary-trial-page {
       padding: 12px;
     }
+
     .page-heading {
-      align-items: stretch;
       flex-direction: column;
+      align-items: stretch;
     }
+
     .heading-actions {
-      align-items: stretch;
       flex-direction: column;
+      align-items: stretch;
     }
+
     .top-average-stat {
       margin-right: 0;
       text-align: left;
     }
+
     .export-excel-button {
       margin-left: 0;
     }
+
     .panel-heading {
-      align-items: stretch;
       flex-direction: column;
+      align-items: stretch;
     }
+
     .score-line,
     .comment-line {
       gap: 12px;
