@@ -1063,14 +1063,17 @@ export async function getLocalPackageResultData(
   localPackageId: number | string,
   mode: 'trial' | 'formal',
   studentNo?: string,
-  standardId?: number | string
+  standardId?: number | string,
+  includeAnswerJson?: boolean
 ) {
   const params = {
     mode,
     ...(studentNo ? { student_no: studentNo } : {}),
     ...(standardId !== undefined && standardId !== null && String(standardId)
       ? { standard_id: String(standardId) }
-      : {})
+      : {}),
+    // 导出场景：一次性返回全部考生解析树（轮询载荷只带首位考生）
+    ...(includeAnswerJson ? { include_answer_json: '1' } : {})
   }
   const response = await api.get(
     `${apiPrefix}/teacher-scoring/subjects/${subjectId}/exams/${examId}/local-packages/${localPackageId}/results-data`,

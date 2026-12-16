@@ -579,7 +579,32 @@
   }
 
   // 导出 JSON（格式对齐阅卷结果交换格式：id / total_score / result[]，逐大题含小题）
-  function exportJson() {
+  async function exportJson() {
+    // 轮询载荷只带首位考生的 answer_json（结果页每 3 秒轮询的瘦身优化），
+    // 导出前一次性补拉全量考生解析树；否则非首位考生 answerJsonByStudent
+    // 为空，buildFormalTopics 回退共享题目树，images/answer 串到首位考生头上
+    if (activePackageId.value) {
+      try {
+        const fullResponse = await getLocalPackageResultData(
+          activeSubjectId.value,
+          activeExamId.value,
+          activePackageId.value,
+          'formal',
+          undefined,
+          activeStandardId.value,
+          true
+        )
+        const merged: Record<string, any> = { ...answerJsonByStudent.value }
+        ;(fullResponse.data?.students || []).forEach((student: any) => {
+          const studentNo = String(student.student_no || '').trim()
+          if (studentNo && student.answer_json) merged[studentNo] = student.answer_json
+        })
+        answerJsonByStudent.value = merged
+      } catch (error) {
+        console.error('补拉考生解析数据失败', error)
+        ElMessage.warning('考生解析数据补拉失败，导出的截图/答案可能不完整')
+      }
+    }
     // 只导出评阅完成（全部题目均已评分）的考生，未评完的不进导出文件
     const studentRows = summaryRows.value
       .filter((row) => row.reviewStatus === 'graded')

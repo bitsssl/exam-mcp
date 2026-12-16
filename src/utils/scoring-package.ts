@@ -1142,18 +1142,29 @@ export const ensureImageBlob = async (image?: LocalImageFile): Promise<Blob | un
 export const findLocalImage = (images: LocalImageFile[], imagePath?: string) => {
   if (!imagePath) return undefined
   const normalized = normalizeImagePath(imagePath)
-  const fileName = normalized.split('/').pop()
-  return images.find((image) => {
+  // 查询路径带目录段（media/<学号>_KS/…）时必须按相对路径匹配：
+  // 不同考生的 KS 目录里常有同名 image3.png，纯文件名兜底会把
+  // 首位考生的截图串给其他考生（评阅记录已出现此串图事故）
+  const hasDirectory = normalized.includes('/')
+  const matches = images.filter((image) => {
     const relativePath = normalizeImagePath(image.relativePath)
     const imageName = normalizeImagePath(image.name)
-    const relativeParts = relativePath.split('/')
+    if (hasDirectory) {
+      return (
+        relativePath === normalized ||
+        relativePath.endsWith(`/${normalized}`) ||
+        normalized.endsWith(`/${relativePath}`)
+      )
+    }
+    // 裸文件名查询：按文件名或相对路径尾段命中
     return (
-      relativePath === normalized ||
       imageName === normalized ||
-      relativePath.endsWith(`/${normalized}`) ||
-      normalized.endsWith(`/${relativePath}`) ||
-      relativeParts.some((_, index) => relativeParts.slice(index).join('/') === normalized) ||
-      (!!fileName && (imageName === fileName || relativePath.endsWith(`/${fileName}`)))
+      relativePath === normalized ||
+      relativePath.endsWith(`/${normalized}`)
     )
   })
+  if (matches.length === 0) return undefined
+  // 裸文件名在清单内必须唯一命中（同名 image3.png 遍布各考生目录时视为歧义）
+  if (!hasDirectory && matches.length > 1) return undefined
+  return matches[0]
 }
