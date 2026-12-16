@@ -230,7 +230,15 @@
   )
   const currentIndex = ref(0)
   const questionIndex = ref(0)
-  const sourceRows = computed(() => props.rows || [])
+  // 考生行统一按考号升序（数字感知）：后端记录按评分时间倒序返回，
+  // 直接用会让展示与三类导出（Excel/JSON/试阅报告）都变成"从后往前"
+  const sourceRows = computed(() =>
+    (props.rows || []).slice().sort((left, right) =>
+      String(left.student_no || '').localeCompare(String(right.student_no || ''), undefined, {
+        numeric: true
+      })
+    )
+  )
   const questionRows = computed(() => {
     const groups = new Map<string, Array<Record<string, any>>>()
     sourceRows.value.forEach((row) => {
